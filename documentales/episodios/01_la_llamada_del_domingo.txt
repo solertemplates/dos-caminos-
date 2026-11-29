@@ -84,3 +84,27 @@ quien: nadie
 lugar: casa
 giro: si
 grande: si
+
+es: Pasaron los meses. El que llamaba conocía cada noticia de su pueblo: la tos de su madre, el perro nuevo, la vecina que se mudó.
+objeto: phone
+clip: video call family | smartphone video call | phone call smiling
+quien: a
+lugar: casa
+
+es: El otro solo sabía una cosa: que el {-dinero} llegaba cada mes.
+objeto: money
+clip: money envelope | counting money | cash money hands
+quien: b
+lugar: casa
+
+es: Su madre guardaba ese dinero en un cajón. {!Sin abrirlo}.
+clip: kitchen drawer | wooden drawer | old kitchen
+quien: nadie
+lugar: cocina
+
+es: Porque lo que ella esperaba cada domingo no se podía mandar por el banco.
+voz: mujer
+clip: window rain | empty chair window | rainy window
+quien: nadie
+lugar: casa
+giro: si
