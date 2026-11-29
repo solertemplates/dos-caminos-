@@ -20,6 +20,7 @@ import os
 import re
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -54,6 +55,13 @@ DESENTONA = {"abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horro
 # Objetos que llaman la atención: si la frase no los pide, el clip no encaja (p. ej. "notebook" no es un portátil).
 LLAMATIVOS = {"laptop", "computer", "keyboard", "smartphone", "phone", "tablet", "car", "dog", "cat", "baby", "mug", "cup",
               "piggy", "bank", "money", "suitcase", "guitar", "bicycle", "bike", "ring", "letter", "gift", "flower"}
+
+
+def clave_pixabay(texto: str) -> str:
+    """La clave de Pixabay aunque se haya pegado con saltos de línea, espacios o «PIXABAY_API_KEY=» delante.
+    (Las claves de Pixabay son así: 12345678-0123456789abcdef0123456789.)"""
+    m = re.search(r"\d{5,}-[0-9a-fA-F]{20,}", texto or "")
+    return m.group(0) if m else (texto or "").strip()
 
 
 @dataclass
@@ -96,7 +104,7 @@ class Buscador:
     def __init__(self, cache: Path, avisos: list | None = None):
         self.cache = cache / "clips"
         self.cache.mkdir(parents=True, exist_ok=True)
-        self.k_pixabay = os.environ.get("PIXABAY_API_KEY", "").strip()
+        self.k_pixabay = clave_pixabay(os.environ.get("PIXABAY_API_KEY", ""))
         self.k_pexels = os.environ.get("PEXELS_API_KEY", "").strip()
         self.usados: set[str] = set()
         self.avisos = avisos if avisos is not None else []
@@ -117,6 +125,15 @@ class Buscador:
                     datos = json.loads(r.read().decode())
                 f.write_text(json.dumps(datos))
                 return datos
+            except urllib.error.HTTPError as e:
+                # Pixabay explica el problema en el cuerpo de la respuesta (p. ej. «Invalid or missing API key»)
+                motivo = e.read().decode("utf-8", "replace").strip()[:200]
+                if e.code in (400, 401, 403):
+                    oculto = re.sub(r"key=[^&]+", "key=***", url)
+                    raise RuntimeError(f"Pixabay respondió {e.code}: {motivo or e.reason} (consulta: {oculto[:120]})") from None
+                if intento == 2:
+                    raise
+                time.sleep(2 + 2 * intento)
             except Exception:  # noqa: BLE001
                 if intento == 2:
                     raise

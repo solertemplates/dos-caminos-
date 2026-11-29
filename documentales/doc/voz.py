@@ -175,11 +175,15 @@ class Narrador:
 
     def calibrar(self, frases: list[str]):
         """Ajusta la velocidad para que la voz vaya a unas 168 palabras por minuto."""
-        muestra = " ".join(frases[:4]) or MUESTRA[self.idioma]
+        # se mide con frases normales de la historia (sin comillas ni puntos suspensivos, que alargan las pausas)
+        limpias = [re.sub(r"[\"«»“”…]|\.\.\.", " ", f) for f in frases]
+        muestra = " ".join(limpias[:6]) or MUESTRA[self.idioma]
+        if len(muestra.split()) < 20:
+            muestra = (muestra + " " + MUESTRA[self.idioma]).strip()
         loc = self.decir(muestra)
         palabras = len(muestra.split())
         ppm = palabras / max(0.5, loc.duracion) * 60
         pct = int(round((OBJETIVO_PPM * 1.06 / ppm - 1) * 100))  # +6 %: las pausas entre frases también cuentan
-        pct = max(-15, min(25, pct))
+        pct = max(-15, min(35, pct))
         self.velocidad = f"{pct:+d}%"
         return ppm, self.velocidad
