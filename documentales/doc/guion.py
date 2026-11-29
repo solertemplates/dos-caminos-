@@ -1,0 +1,227 @@
+"""Guion de un documental (.txt en documentales/episodios/). Copiado de done-not-perfect y adaptado a Dos Caminos.
+
+Formato (bloques separados por una línea en blanco):
+
+    id: doc01
+    modo: prueba              # prueba = 60 s (gancho + inicio del capítulo 1); completo = todo (~9 min)
+    idiomas: es               # es (por defecto) o «es, en»
+    titulo_es: La llamada del domingo
+    miniatura_es: UNA LLAMADA. DOS VIDAS.
+    pregunta_es: ¿Qué decía aquella carta?
+    siguiente_es: La maleta que nunca volvió
+
+    == GANCHO
+    musica: suspense
+
+    es: Dos hermanos. El mismo avión. El mismo país nuevo.
+    clip: airplane takeoff | airport departure board
+    quien: ambos
+    lugar: aeropuerto
+
+    == CAPITULO 1 | LA PROMESA | AÑO 1
+    musica: emotivo
+    ...
+
+    == AVANCE                  # final con el avance del próximo episodio
+    ...
+
+Cada frase lleva:
+* es (y en, si el vídeo también va en inglés): lo que dice la voz. Palabras clave en color:
+  {+libre} verde (logros, hábitos buenos), {-deuda} rojo (deudas, hábitos malos), {!riesgo} amarillo (riesgos).
+* clip: palabras EN INGLÉS para buscar el vídeo de lo que se VE (alternativas separadas por |).
+* objeto (opcional): el objeto que nombra la voz, en inglés y tal cual («red mug», «phone»). El clip TIENE que
+  enseñarlo; si no hay ninguno que lo enseñe, sale un plano neutro del lugar (nunca otro objeto).
+* pin (opcional): id(s) de Pixabay fijos para esa frase.
+* quien: a, b, ambos o nadie. Los personajes se reconocen por lo que hacen y por su objeto, nunca por su físico.
+* voz (opcional): narrador (por defecto) o mujer (voz femenina: los personajes y los momentos clave).
+* lugar (opcional): casa, cocina, ciudad, oficina, tienda o aeropuerto (para el plano neutro).
+* giro (opcional, sí/no): aquí hay un giro: la música cambia justo en esta frase.
+* grande (opcional, sí/no): además, el texto grande en pantalla (miniganchos).
+"""
+from __future__ import annotations
+
+import difflib
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from .comun import ErrorConfig, clave, normalizar
+
+IDIOMAS = ("es", "en")
+QUIEN = ("a", "b", "ambos", "nadie")
+VOCES = ("narrador", "mujer")
+LUGARES = ("casa", "cocina", "ciudad", "oficina", "tienda", "aeropuerto")
+MUSICAS = ("suspense", "intriga", "emotivo", "tension", "esperanza", "epico")
+CABECERA = {"id", "modo", "idiomas", "voz_narrador", "voz_mujer"} | {f"{c}_{i}" for c in ("titulo", "miniatura", "pregunta", "siguiente") for i in IDIOMAS}
+CAMPOS_FRASE = set(IDIOMAS) | {"clip", "objeto", "pin", "quien", "voz", "lugar", "giro", "grande"}
+COLOR_MARCA = {"+": "verde", "-": "rojo", "!": "amarillo"}
+_MARCA = re.compile(r"\{([+\-!])([^{}]+)\}")
+SI = ("si", "yes", "true", "1")
+
+
+@dataclass
+class Frase:
+    texto: dict  # idioma -> texto con marcas {+...}
+    clip: list[str]
+    quien: str = "nadie"
+    voz: str = "narrador"
+    lugar: str = "casa"
+    objeto: str = ""
+    pin: list[int] = field(default_factory=list)
+    giro: bool = False
+    grande: bool = False
+    seccion: int = 0
+
+    def limpio(self, idioma: str) -> str:
+        """Texto para la voz (sin marcas de color)."""
+        return _MARCA.sub(lambda m: m.group(2), self.texto[idioma]).strip()
+
+    def palabras(self, idioma: str) -> list[tuple[str, str | None]]:
+        """[(palabra, color o None)] en orden, para los subtítulos."""
+        out = []
+        pos = 0
+        t = self.texto[idioma]
+        for m in _MARCA.finditer(t):
+            out += [(w, None) for w in t[pos:m.start()].split()]
+            out += [(w, COLOR_MARCA[m.group(1)]) for w in m.group(2).split()]
+            pos = m.end()
+        out += [(w, None) for w in t[pos:].split()]
+        juntas: list[tuple[str, str | None]] = []
+        for w, c in out:  # la puntuación suelta ("…", "!") va pegada a la palabra anterior
+            if juntas and not re.search(r"\w", w):
+                juntas[-1] = (juntas[-1][0] + w, juntas[-1][1])
+            else:
+                juntas.append((w, c))
+        return juntas
+
+
+@dataclass
+class Seccion:
+    tipo: str  # gancho, capitulo, final, avance
+    numero: int = 0
+    titulo: dict = field(default_factory=dict)  # idioma -> título del capítulo
+    rotulo: str = ""  # «AÑO 1», «1998»… (debajo del título)
+    musica: str = "emotivo"
+    frases: list[Frase] = field(default_factory=list)
+
+
+@dataclass
+class Guion:
+    id: str
+    modo: str
+    idiomas: tuple
+    cabecera: dict
+    secciones: list[Seccion]
+    archivo: str = ""
+
+    def frases(self):
+        return [f for s in self.secciones for f in s.frases]
+
+    def nombre(self, idioma: str) -> str:
+        return f"{self.id}_prueba_{idioma}" if self.modo == "prueba" else f"{self.id}_{idioma}"
+
+
+def leer(texto: str, ruta: Path | str = "") -> Guion:
+    ruta = Path(ruta)
+    errores: list[str] = []
+    cab: dict[str, str] = {}
+    secciones: list[Seccion] = []
+    bloques = re.split(r"\n\s*\n", normalizar(texto).strip())
+    # idiomas: hay que saberlos antes de leer las frases
+    m = re.search(r"^\s*idiomas\s*:\s*(.+)$", normalizar(texto), re.M | re.I)
+    idiomas = tuple(i for i in IDIOMAS if i in re.findall(r"[a-z]+", (m.group(1) if m else "es").lower())) or ("es",)
+    for b in bloques:
+        lineas = [x.strip() for x in b.splitlines() if x.strip() and not x.strip().startswith("#")]
+        if not lineas:
+            continue
+        campos: dict[str, str] = {}
+        for linea in lineas:
+            if linea.startswith("=="):
+                partes = [p.strip() for p in linea.strip("= ").split("|")]
+                cabeza = clave(partes[0])
+                if cabeza == "gancho":
+                    secciones.append(Seccion("gancho", musica="suspense"))
+                elif cabeza == "final":
+                    secciones.append(Seccion("final", musica="esperanza"))
+                elif cabeza in ("avance", "proximo_episodio", "proximo"):
+                    secciones.append(Seccion("avance", musica="intriga"))
+                elif cabeza.startswith("capitulo"):
+                    n = re.findall(r"\d+", partes[0])
+                    if len(partes) < 2 or not n:
+                        errores.append(f"La línea \"{linea}\" debe ser: == CAPITULO 1 | LA PROMESA | AÑO 1")
+                        continue
+                    tit = [t.strip() for t in partes[1].split("/")]
+                    titulos = {"es": tit[0], "en": tit[1] if len(tit) > 1 else tit[0]}
+                    secciones.append(Seccion("capitulo", int(n[0]), titulos, rotulo=partes[2] if len(partes) > 2 else ""))
+                else:
+                    errores.append(f"Sección desconocida \"{linea}\". Usa == GANCHO, == CAPITULO n | ..., == FINAL o == AVANCE.")
+                continue
+            if ":" not in linea:
+                errores.append(f"La línea \"{linea[:50]}\" no tiene \"campo: valor\".")
+                continue
+            k, v = linea.split(":", 1)
+            campos[clave(k)] = v.strip()
+        if not campos:
+            continue
+        if not secciones:  # cabecera
+            for k, v in campos.items():
+                if k not in CABECERA:
+                    sug = difflib.get_close_matches(k, sorted(CABECERA), n=1, cutoff=0.6)
+                    errores.append(f"El campo '{k}' no existe." + (f" ¿Querías decir '{sug[0]}'?" if sug else ""))
+                cab[k] = v
+            continue
+        sec = secciones[-1]
+        if set(campos) == {"musica"}:
+            if campos["musica"] not in MUSICAS:
+                errores.append(f"'musica' debe ser una de: {', '.join(MUSICAS)}. Ahora vale \"{campos['musica']}\".")
+            sec.musica = campos["musica"]
+            continue
+        n_frase = len([f for s in secciones for f in s.frases]) + 1
+        for k in campos:
+            if k not in CAMPOS_FRASE | {"musica"}:
+                sug = difflib.get_close_matches(k, sorted(CAMPOS_FRASE), n=1, cutoff=0.6)
+                errores.append(f"Frase {n_frase}: el campo '{k}' no existe." + (f" ¿Querías decir '{sug[0]}'?" if sug else ""))
+        for idioma in idiomas:
+            if not campos.get(idioma):
+                errores.append(f"Frase {n_frase}: falta '{idioma}:'.")
+        if not campos.get("clip") and not campos.get("objeto") and not campos.get("pin"):
+            errores.append(f"Frase {n_frase}: falta 'clip:' (palabras en inglés de lo que se ve).")
+        quien = clave(campos.get("quien", "nadie"))
+        if quien not in QUIEN:
+            errores.append(f"Frase {n_frase}: 'quien' debe ser {', '.join(QUIEN)}.")
+        voz = clave(campos.get("voz", "narrador"))
+        if voz in ("ella", "femenina", "personaje"):
+            voz = "mujer"
+        if voz not in VOCES:
+            errores.append(f"Frase {n_frase}: 'voz' debe ser narrador o mujer.")
+        lugar = clave(campos.get("lugar", "casa"))
+        if lugar not in LUGARES:
+            errores.append(f"Frase {n_frase}: 'lugar' debe ser {', '.join(LUGARES)}.")
+        if "musica" in campos:
+            sec.musica = campos["musica"]
+        pins = [int(x) for x in re.findall(r"\d+", campos.get("pin", ""))]
+        objeto = campos.get("objeto", "").strip()
+        clips = [c.strip() for c in campos.get("clip", "").split("|") if c.strip()]
+        if objeto and not any(objeto.lower() in c.lower() for c in clips):
+            clips.insert(0, objeto)  # se busca también el objeto tal cual
+        sec.frases.append(Frase({i: campos.get(i, "") for i in IDIOMAS if campos.get(i)}, clips, quien, voz, lugar, objeto,
+                                pins, clave(campos.get("giro", "no")) in SI, clave(campos.get("grande", "no")) in SI,
+                                len(secciones) - 1))
+    ident = cab.get("id") or re.sub(r"^(\d+).*", r"doc\1", ruta.stem)
+    if not re.fullmatch(r"[a-z0-9_]{3,40}", ident or ""):
+        errores.append("Falta 'id:' (por ejemplo id: doc01).")
+    modo = cab.get("modo", "prueba")
+    if modo not in ("prueba", "completo"):
+        errores.append("'modo' debe ser prueba o completo.")
+    if not any(s.tipo == "gancho" for s in secciones):
+        errores.append("Falta la sección == GANCHO.")
+    if errores:
+        raise ErrorConfig(errores, str(ruta))
+    return Guion(ident, modo, idiomas, cab, secciones, str(ruta))
+
+
+def cargar(ruta) -> Guion:
+    ruta = Path(ruta)
+    if not ruta.exists():
+        raise ErrorConfig([f"No existe el archivo '{ruta}'."], str(ruta))
+    return leer(ruta.read_text(encoding="utf-8"), ruta)

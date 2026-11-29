@@ -1,0 +1,86 @@
+# Documental 01 — La llamada del domingo (Dos Caminos).
+# modo: prueba = solo los primeros 60 s (gancho + inicio del capítulo 1). Cuando esté aprobado, cambia a «completo».
+id: doc01
+modo: prueba
+idiomas: es
+titulo_es: La llamada del domingo
+miniatura_es: UNA LLAMADA. DOS VIDAS.
+pregunta_es: ¿Qué decía la carta que llegó diez años después?
+siguiente_es: La carta
+
+== GANCHO
+musica: suspense
+
+es: Dos hermanos. El mismo avión. El mismo país nuevo.
+clip: airplane takeoff runway | airplane flying clouds | airplane window wing
+quien: ambos
+lugar: aeropuerto
+
+es: Uno llamó a su madre {+cada domingo}.
+objeto: phone
+clip: phone call | hand holding phone | smartphone call
+quien: a
+lugar: casa
+
+es: El otro le mandó {-solo dinero}.
+objeto: money
+clip: counting money | cash money hands | money transfer
+quien: b
+lugar: casa
+
+es: Diez años después, una {!carta} lo cambió todo.
+objeto: letter
+clip: letter envelope | old letter | envelope mailbox
+quien: nadie
+lugar: casa
+
+es: "Hijo… ¿por qué nunca llamaste?"
+voz: mujer
+clip: rain window | rainy window night
+quien: nadie
+lugar: casa
+giro: si
+grande: si
+
+== CAPITULO 1 | LA DESPEDIDA | AÑO 1
+musica: emotivo
+
+es: Todo empezó en un aeropuerto, una mañana de enero.
+clip: airport terminal | airport departure board | airport hall
+quien: nadie
+lugar: aeropuerto
+
+es: Dos maletas. Un solo abrazo de su madre en la puerta.
+objeto: suitcase
+clip: suitcase airport | suitcase rolling | luggage airport
+quien: ambos
+lugar: aeropuerto
+
+es: "Llamadme cada domingo. Prometédmelo."
+voz: mujer
+clip: airport window airplane | airport waiting area
+quien: nadie
+lugar: aeropuerto
+
+es: Los dos lo prometieron. Los dos subieron al avión.
+clip: airplane boarding | airplane cabin | airplane window clouds
+quien: ambos
+lugar: aeropuerto
+
+es: El primer domingo, el hermano del {+teléfono} llamó a las ocho en punto.
+objeto: phone
+clip: phone call | smartphone call | hand holding phone
+quien: a
+lugar: casa
+
+es: El otro estaba {!demasiado cansado}. "La semana que viene", pensó.
+clip: sofa living room evening | couch tired evening | empty sofa lamp
+quien: b
+lugar: casa
+
+es: Y la semana que viene… {-nunca llegó}.
+clip: calendar pages | wall clock ticking | calendar month
+quien: nadie
+lugar: casa
+giro: si
+grande: si
