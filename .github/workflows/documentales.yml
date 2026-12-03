@@ -75,6 +75,30 @@ jobs:
       - name: Tests
         run: python -m pytest -q tests
 
+      - name: Lista de clips prohibidos (los de done-not-perfect)
+        run: |
+          # done-not-perfect es público: se lee su código, sus guiones y el registro de clips de sus vídeos
+          git clone -q --depth 1 https://github.com/solertemplates/done-not-perfect /tmp/dnp
+          mkdir -p /tmp/dnp_clips
+          if git -C /tmp/dnp fetch -q --depth 1 origin previews-largo; then
+            for f in $(git -C /tmp/dnp ls-tree --name-only FETCH_HEAD | grep '_clips.json$'); do
+              git -C /tmp/dnp show "FETCH_HEAD:$f" > "/tmp/dnp_clips/$f"
+            done
+          fi
+          python -m doc.prohibidos --dnp /tmp/dnp --clips-json /tmp/dnp_clips
+          # se guarda en el repositorio para que se vea y no haya que rehacerla
+          cd ..
+          if ! git diff --quiet -- documentales/clips_prohibidos.txt; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add documentales/clips_prohibidos.txt
+            git commit -q -m "Documentales: lista de clips prohibidos actualizada (done-not-perfect)"
+            for i in 1 2 3; do
+              git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
+              sleep 5
+            done || echo "::warning::No se pudo guardar la lista en el repositorio; se usa igualmente en este vídeo."
+          fi
+
       - name: Elegir guiones
         env:
           EVENTO: ${{ github.event_name }}
@@ -120,7 +144,8 @@ jobs:
               echo "Hecho por la ejecución ${GITHUB_RUN_ID} desde ${GITHUB_SHA}."
             } > notas.md
             archivos=("$mp4")
-            for f in "${nombre}_miniatura.png" "${nombre}_textos.txt" "${nombre}_voces.txt" voz_*.mp3 ERRORES.txt; do [ -f "$f" ] && archivos+=("$f"); done
+            cp ../../clips_prohibidos.txt . 2>/dev/null || true
+            for f in "${nombre}_miniatura.png" "${nombre}_textos.txt" "${nombre}_voces.txt" voz_*.mp3 clips_prohibidos.txt ERRORES.txt; do [ -f "$f" ] && archivos+=("$f"); done
             if gh release view "$etiqueta" >/dev/null 2>&1; then
               gh release edit "$etiqueta" --notes-file notas.md --title "Documental ${nombre}"
               gh release upload "$etiqueta" "${archivos[@]}" --clobber

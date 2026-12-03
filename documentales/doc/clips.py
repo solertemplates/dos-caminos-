@@ -28,6 +28,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .prohibidos import cargar as cargar_prohibidos
+
 BARATO = {"animation", "animated", "cartoon", "3d", "render", "rendering", "motion graphics", "graphics",
           "background", "abstract", "loop", "green screen", "chroma", "chroma key", "text", "intro", "particles",
           "illustration", "logo", "template", "vector", "glitch", "fractal", "hologram", "neon", "screen saver"}
@@ -35,12 +37,15 @@ LENTO = {"slow motion", "slowmotion", "slow-motion", "slowmo", "time lapse", "ti
 CARAS = {"face", "portrait", "selfie", "headshot", "smile", "smiling", "eyes", "close up face", "facial", "model",
          "beauty", "makeup", "laughing", "talking"}
 # Si no hay clip que encaje: plano neutro del lugar, sin manos.
-NEUTROS = {"casa": ["cozy living room interior", "modern apartment interior", "home interior lamp evening"],
-           "cocina": ["modern kitchen interior", "kitchen counter coffee", "coffee kitchen morning"],
-           "ciudad": ["city aerial", "city street evening", "skyline aerial"],
-           "oficina": ["office interior empty", "desk office", "office building"],
-           "tienda": ["store shelves", "shopping mall interior", "supermarket aisle"],
-           "aeropuerto": ["airport terminal interior", "airport departure hall", "airplane window clouds"]}
+# (Propios de Dos Caminos: hogares familiares y cálidos, no los de done-not-perfect.)
+NEUTROS = {"casa": ["family home interior warm light", "dining room table family home", "house window curtains sunlight",
+                    "old house interior wooden", "living room family photos"],
+           "cocina": ["family kitchen stove pot", "kitchen table breakfast family", "rustic kitchen interior",
+                      "cooking pot steam kitchen"],
+           "ciudad": ["small town street sunset", "neighborhood street houses", "town square evening"],
+           "oficina": ["empty office night window", "office corridor evening"],
+           "tienda": ["small grocery store", "local market stalls"],
+           "aeropuerto": ["airport gate window plane", "airport arrivals hall", "plane window sunset"]}
 # El plano neutro tiene que ser de verdad ese lugar (una de estas palabras) y no otra cosa.
 ANCLA = {"casa": {"interior", "living", "apartment", "bedroom", "sofa", "couch", "lamp"},
          "cocina": {"kitchen"},
@@ -55,6 +60,37 @@ DESENTONA = {"abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horro
 # Objetos que llaman la atención: si la frase no los pide, el clip no encaja (p. ej. "notebook" no es un portátil).
 LLAMATIVOS = {"laptop", "computer", "keyboard", "smartphone", "phone", "tablet", "car", "dog", "cat", "baby", "mug", "cup",
               "piggy", "bank", "money", "suitcase", "guitar", "bicycle", "bike", "ring", "letter", "gift", "flower"}
+
+
+# Palabras de la frase de la voz (en español) → lo que se busca en las etiquetas del clip (en inglés).
+# Sirven para elegir clips que enseñan lo que dice la voz y para buscar con palabras más concretas.
+TRADUCE = {
+    "madre": "mother", "mamá": "mother", "mama": "mother", "padre": "father", "papá": "father", "papa": "father",
+    "hijo": "son", "hija": "daughter", "hijos": "children", "hermano": "brother", "hermanos": "brothers",
+    "hermana": "sister", "abuela": "grandmother", "abuelo": "grandfather", "familia": "family", "pareja": "couple",
+    "esposa": "wife", "esposo": "husband", "amigo": "friend", "amigos": "friends", "niño": "child", "niña": "girl",
+    "bebé": "baby", "aeropuerto": "airport", "avión": "airplane", "maleta": "suitcase", "maletas": "suitcase",
+    "abrazo": "hug", "abrazar": "hug", "despedida": "goodbye", "cocina": "kitchen", "mesa": "table",
+    "casa": "home", "puerta": "door", "ventana": "window", "lluvia": "rain", "llamó": "call", "llamar": "call",
+    "llamada": "call", "llamaba": "call", "teléfono": "phone", "móvil": "phone", "carta": "letter",
+    "dinero": "money", "banco": "bank", "cajón": "drawer", "calendario": "calendar", "reloj": "clock",
+    "domingo": "sunday", "noche": "night", "mañana": "morning", "cena": "dinner", "comida": "food", "café": "coffee",
+    "pueblo": "village", "calle": "street", "perro": "dog", "foto": "photo", "fotos": "photos", "llorar": "crying",
+    "lágrimas": "tears", "esperar": "waiting", "esperaba": "waiting",
+    "silla": "chair", "sofá": "sofa", "cansado": "tired", "boda": "wedding", "anillo": "ring", "regalo": "gift",
+    "flores": "flowers", "vela": "candle", "velas": "candles", "iglesia": "church", "hospital": "hospital",
+    "jardín": "garden", "abrió": "open", "abrirlo": "open", "escribir": "writing", "cartas": "letters",
+}
+
+
+def palabras_voz(texto: str) -> list[str]:
+    """Las palabras concretas (en inglés) que nombra la frase de la voz, en orden y sin repetir."""
+    out = []
+    for w in re.findall(r"[a-záéíóúñü]+", (texto or "").lower()):
+        t = TRADUCE.get(w)
+        if t and t not in out:
+            out.append(t)
+    return out
 
 
 def clave_pixabay(texto: str) -> str:
@@ -101,12 +137,14 @@ def _palabras(texto: str) -> set:
 
 
 class Buscador:
-    def __init__(self, cache: Path, avisos: list | None = None):
+    def __init__(self, cache: Path, avisos: list | None = None, prohibidos: set | None = None):
         self.cache = cache / "clips"
         self.cache.mkdir(parents=True, exist_ok=True)
         self.k_pixabay = clave_pixabay(os.environ.get("PIXABAY_API_KEY", ""))
         self.k_pexels = os.environ.get("PEXELS_API_KEY", "").strip()
-        self.usados: set[str] = set()
+        self.usados: set[str] = set()  # ningún clip se repite dentro del mismo vídeo
+        self.prohibidos: set[int] = prohibidos if prohibidos is not None else cargar_prohibidos()
+        self.descartados_dnp = 0
         self.avisos = avisos if avisos is not None else []
         self._analisis: dict = {}
         if not self.k_pixabay and not self.k_pexels:
@@ -193,6 +231,13 @@ class Buscador:
                                      {t.strip().lower() for t in h.get("tags", "").split(",")}, 1e9, h.get("pageURL", "")))
         return out
 
+    def prohibido(self, c: Candidato) -> bool:
+        """Clips de done-not-perfect (clips_prohibidos.txt): Dos Caminos nunca los usa."""
+        if c.fuente == "pixabay" and c.id in self.prohibidos:
+            self.descartados_dnp += 1
+            return True
+        return False
+
     # ------------------------------------------------------------- puntuar
     def puntuar(self, c: Candidato, consulta: str, quien: str, minimo: float, objeto: str = "") -> float | None:
         """Puntuación del clip para esta frase (None = descartado)."""
@@ -276,15 +321,25 @@ class Buscador:
         largo = max(segundos) + 1.0
         for pid in frase.pin:
             for c in self.por_id(pid):
+                if self.prohibido(c):
+                    self.avisos.append(f"El clip fijado {pid} ya sale en done-not-perfect: no se usa.")
+                    continue
                 candidatos.append((1e9, c))
                 vistos.add(c.clave)
-        for consulta in frase.clip:
+        texto = next(iter(frase.texto.values()), "")
+        voz = palabras_voz(texto)  # lo que nombra la voz, en inglés («madre» → mother)
+        consultas = list(frase.clip)
+        if len(voz) >= 2:  # búsquedas extra con las palabras concretas de la frase
+            consultas += [" ".join(voz[:3]), " ".join(voz[:2])]
+        for consulta in dict.fromkeys(consultas):
             for c in self.buscar(consulta):
-                if c.clave in vistos:
+                if c.clave in vistos or self.prohibido(c):
                     continue
                 vistos.add(c.clave)
                 p = self.puntuar(c, consulta, frase.quien, largo, frase.objeto)
                 if p is not None:
+                    # cuantas más cosas de las que dice la voz se ven en el clip, mejor
+                    p += 5 * len({_singular(v) for v in voz} & _palabras(" ".join(c.etiquetas)))
                     candidatos.append((p, c))
         candidatos.sort(key=lambda x: -x[0])
         elegidos = []
@@ -310,7 +365,7 @@ class Buscador:
             for c in sorted(self.buscar(consulta), key=lambda c: -c.popularidad):
                 if len(elegidos) == len(segundos):
                     break
-                if c.clave in self.usados or self.puntuar(c, consulta, "nadie", largo) is None:
+                if c.clave in self.usados or self.prohibido(c) or self.puntuar(c, consulta, "nadie", largo) is None:
                     continue
                 tags = _palabras(" ".join(c.etiquetas))
                 if tags & {"hand", "person", "people", "woman", "man"} or tags & {_singular(x) for x in LLAMATIVOS}:
@@ -325,7 +380,6 @@ class Buscador:
                     self.usados.add(c.clave)
                     elegidos.append((c, ruta))
         if len(elegidos) < len(segundos):
-            texto = next(iter(frase.texto.values()), "")
             raise RuntimeError(f"No hay clips para \"{texto[:60]}\" (buscado: {', '.join(frase.clip)}).")
         return elegidos
 

@@ -12,31 +12,31 @@ siguiente_es: La carta
 musica: suspense
 
 es: Dos hermanos. El mismo avión. El mismo país nuevo.
-clip: airplane takeoff runway | airplane flying clouds | airplane window wing
+clip: brothers airport walking | two men airport luggage | airplane takeoff sunset
 quien: ambos
 lugar: aeropuerto
 
 es: Uno llamó a su madre {+cada domingo}.
 objeto: phone
-clip: phone call | hand holding phone | smartphone call
+clip: son calling mother phone | phone call home evening | man phone call window
 quien: a
 lugar: casa
 
 es: El otro le mandó {-solo dinero}.
 objeto: money
-clip: counting money | cash money hands | money transfer
+clip: money transfer phone | sending money bank | cash counting table
 quien: b
 lugar: casa
 
 es: Diez años después, una {!carta} lo cambió todo.
-objeto: letter
-clip: letter envelope | old letter | envelope mailbox
+objeto: envelope
+clip: envelope letter table | opening envelope letter | handwritten letter envelope
 quien: nadie
 lugar: casa
 
 es: "Hijo… ¿por qué nunca llamaste?"
 voz: mujer
-clip: rain window | rainy window night
+clip: elderly mother window rain | old woman window waiting | rain window home evening
 quien: nadie
 lugar: casa
 giro: si
@@ -46,40 +46,40 @@ grande: si
 musica: emotivo
 
 es: Todo empezó en un aeropuerto, una mañana de enero.
-clip: airport terminal | airport departure board | airport hall
+clip: airport departures family goodbye | airport terminal morning | airport check-in family
 quien: nadie
 lugar: aeropuerto
 
 es: Dos maletas. Un solo abrazo de su madre en la puerta.
 objeto: suitcase
-clip: suitcase airport | suitcase rolling | luggage airport
+clip: mother hugging son airport | family hug goodbye airport | suitcase airport family
 quien: ambos
 lugar: aeropuerto
 
 es: "Llamadme cada domingo. Prometédmelo."
 voz: mujer
-clip: airport window airplane | airport waiting area
+clip: mother waving goodbye airport | airport goodbye family | airport gate window plane
 quien: nadie
 lugar: aeropuerto
 
 es: Los dos lo prometieron. Los dos subieron al avión.
-clip: airplane boarding | airplane cabin | airplane window clouds
+clip: passengers boarding plane | airplane boarding stairs | plane window sunset
 quien: ambos
 lugar: aeropuerto
 
 es: El primer domingo, el hermano del {+teléfono} llamó a las ocho en punto.
 objeto: phone
-clip: phone call | smartphone call | hand holding phone
+clip: video call mother smartphone | son calling mother phone | phone call home sunday
 quien: a
 lugar: casa
 
 es: El otro estaba {!demasiado cansado}. "La semana que viene", pensó.
-clip: sofa living room evening | couch tired evening | empty sofa lamp
+clip: tired man sofa evening | man asleep sofa television | sofa evening lamp tired
 quien: b
 lugar: casa
 
 es: Y la semana que viene… {-nunca llegó}.
-clip: calendar pages | wall clock ticking | calendar month
+clip: calendar pages turning | wall calendar home | clock wall home ticking
 quien: nadie
 lugar: casa
 giro: si
@@ -87,24 +87,24 @@ grande: si
 
 es: Pasaron los meses. El que llamaba conocía cada noticia de su pueblo: la tos de su madre, el perro nuevo, la vecina que se mudó.
 objeto: phone
-clip: video call family | smartphone video call | phone call smiling
+clip: video call family smartphone | mother laughing phone call | family video call home
 quien: a
 lugar: casa
 
 es: El otro solo sabía una cosa: que el {-dinero} llegaba cada mes.
 objeto: money
-clip: money envelope | counting money | cash money hands
+clip: money envelope cash | bank transfer phone | counting cash table
 quien: b
 lugar: casa
 
 es: Su madre guardaba ese dinero en un cajón. {!Sin abrirlo}.
-clip: kitchen drawer | wooden drawer | old kitchen
+clip: kitchen drawer opening | old kitchen drawer | rustic kitchen drawer
 quien: nadie
 lugar: cocina
 
 es: Porque lo que ella esperaba cada domingo no se podía mandar por el banco.
 voz: mujer
-clip: window rain | empty chair window | rainy window
+clip: elderly woman waiting window | empty chair window home | rain window home evening
 quien: nadie
 lugar: casa
 giro: si

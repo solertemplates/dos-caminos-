@@ -31,6 +31,16 @@ También se puede lanzar a mano: **Actions → Documentales largos → Run workf
   taza roja). Si no hay clip exacto, un plano neutro del lugar, nunca otro objeto. Con `pin:` se fija un clip.
   Los personajes se reconocen por lo que hacen y por su objeto, nunca por su cara, su género ni su físico
   (se descartan los clips con caras de cerca).
+- **Aspecto propio, distinto de done-not-perfect:**
+  - **Clips prohibidos:** nunca se usa un clip de done-not-perfect. La lista está en `clips_prohibidos.txt`
+    (los clips que usó de verdad y los primeros resultados de cada búsqueda que hace). El workflow la
+    actualiza sola antes de cada vídeo; también se pueden añadir ids a mano.
+  - **Ningún clip se repite** dentro del mismo vídeo (se comprueba antes de montarlo).
+  - **Búsquedas concretas:** además de `clip:`, se busca con las palabras de la frase de la voz traducidas
+    («madre», «aeropuerto», «cocina», «carta»… → mother, airport, kitchen, letter) y se prefieren los clips
+    que enseñan más cosas de las que dice la voz.
+  - **Filtro de color de Dos Caminos:** cálido y emotivo (luz de tarde en casa): contraste suave, negros
+    color café, medios dorados, altas luces color crema y un toque de sepia; el mismo en todo el vídeo.
 - **Voz:** Edge TTS. Un narrador principal y una voz femenina (`voz: mujer`) para los personajes y los
   momentos clave. En español el narrador se elige comparando **es-US-AlonsoNeural** y **es-MX-JorgeNeural** con
   el mismo texto (se queda la más natural y ágil); la velocidad se ajusta a unas 168 palabras por minuto.

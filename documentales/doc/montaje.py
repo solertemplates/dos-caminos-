@@ -45,18 +45,22 @@ TEXTOS = {
 
 # ================================================================== COLOR
 def curva_cine() -> np.ndarray:
-    """LUT de cine (la misma en todo el vídeo): contraste en S, negros algo levantados,
-    altas luces cálidas y sombras ligeramente frías. Devuelve 3 tablas de 256 valores."""
+    """LUT propia de Dos Caminos (la misma en todo el vídeo), distinta de la de done-not-perfect:
+    cálida y emotiva, como luz de tarde en casa. Contraste suave (no duro), negros cálidos color café en vez de
+    sombras frías, medios dorados y altas luces color crema (menos azul). Devuelve 3 tablas de 256 valores."""
     x = np.linspace(0, 1, 256)
-    s = x + 0.38 * (x * x * (3 - 2 * x) - x)  # curva en S: más contraste en los medios
-    s = np.clip(0.035 + 0.95 * s, 0, 1)  # negros algo levantados (aspecto de cine)
-    r = np.clip(s + 0.045 * x ** 1.5, 0, 1)
-    g = np.clip(s + 0.012 * x, 0, 1)
-    b = np.clip(s - 0.05 * x ** 1.2 + 0.025 * (1 - x) ** 2, 0, 1)
+    s = x + 0.2 * (x * x * (3 - 2 * x) - x)  # curva en S suave
+    medio = np.sin(np.pi * x)  # pesa en los tonos medios
+    r = np.clip(0.06 + 0.94 * s + 0.035 * medio, 0, 1)
+    g = np.clip(0.042 + 0.95 * s + 0.012 * medio, 0, 1)
+    b = np.clip(0.032 + 0.885 * s - 0.03 * medio, 0, 1)
     return np.stack([r, g, b])
 
 
 CINE = curva_cine()
+# Un toque de sepia (12 %): une los colores de clips distintos y les da el tono cálido de recuerdo familiar.
+_SEPIA = np.array([[0.393, 0.769, 0.189], [0.349, 0.686, 0.168], [0.272, 0.534, 0.131]], np.float32)
+MEZCLA = (0.88 * np.eye(3, dtype=np.float32) + 0.12 * _SEPIA).astype(np.float32)
 
 
 def tablas_clip(muestra: np.ndarray) -> list[np.ndarray]:
@@ -84,13 +88,13 @@ def etalonar(img: np.ndarray, tablas) -> np.ndarray:
     try:
         import cv2
 
-        return cv2.LUT(img, np.stack(tablas, axis=-1).reshape(256, 1, 3))
+        return cv2.transform(cv2.LUT(img, np.stack(tablas, axis=-1).reshape(256, 1, 3)), MEZCLA)
     except ImportError:
         pass
     out = np.empty_like(img)
     for c in range(3):
         out[..., c] = np.take(tablas[c], img[..., c])
-    return out
+    return np.clip(out.astype(np.float32) @ MEZCLA.T + 0.5, 0, 255).astype(np.uint8)
 
 
 # ================================================================== LÍNEA DE TIEMPO
@@ -418,6 +422,18 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         if necesarios:
             dur = [max(t.dur for ln in lineas.values() for t in ln.trozos if t.frase == fi)] * necesarios
             por_frase[fi] = buscador.elegir(f, dur)
+    # Comprobación: ningún clip repetido en el vídeo y ninguno de done-not-perfect.
+    elegidos = [c for lista in por_frase.values() for c, _ in lista]
+    claves = [c.clave for c in elegidos]
+    repetidos = {k for k in claves if claves.count(k) > 1}
+    malos = [c.id for c in elegidos if c.fuente == "pixabay" and c.id in buscador.prohibidos]
+    if repetidos or malos:
+        raise RuntimeError(f"Clips repetidos {sorted(repetidos)} o de done-not-perfect {malos}.")
+    resumen_clips = (f"Clips: {len(claves)} distintos, ninguno repetido; {len(buscador.prohibidos)} clips de "
+                     f"done-not-perfect prohibidos ({buscador.descartados_dnp} veces se descartó uno al buscar).")
+    print(resumen_clips)
+    for idioma in informes_voz:
+        informes_voz[idioma] += "\n" + resumen_clips
     registro = []
     discoteca = Discoteca(cache)
     musicas: dict = {}

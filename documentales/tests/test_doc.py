@@ -62,3 +62,18 @@ def test_el_objeto_sale_tal_cual():
 def test_repartir_tiempos():
     t = vz.repartir("Dos hermanos. El mismo avión.", 2.0)
     assert len(t) == 5 and t[-1][2] == pytest.approx(2.0)
+
+
+def test_clips_prohibidos_y_palabras_de_la_voz(tmp_path, monkeypatch):
+    from doc import prohibidos
+    from doc.clips import Buscador, Candidato, palabras_voz
+
+    f = tmp_path / "p.txt"
+    f.write_text("# comentario\n123  # usado\n456\n", encoding="utf-8")
+    assert prohibidos.cargar(f) == {123, 456}
+    assert len(prohibidos.cargar()) >= 50  # la lista real del repositorio
+    monkeypatch.setenv("PIXABAY_API_KEY", "12345678-0123456789abcdef0123456789")
+    b = Buscador(tmp_path, prohibidos={123})
+    assert b.prohibido(Candidato("pixabay", 123, "u", 1920, 1080, 10))
+    assert not b.prohibido(Candidato("pixabay", 999, "u", 1920, 1080, 10))
+    assert palabras_voz("Uno llamó a su madre cada domingo desde el aeropuerto") == ["call", "mother", "sunday", "airport"]
