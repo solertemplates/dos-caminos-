@@ -108,3 +108,10 @@ clip: elderly woman waiting window | empty chair window home | rain window home 
 quien: nadie
 lugar: casa
 giro: si
+
+es: Diez años después, la {!carta} llegó por fin. Y uno de los dos hermanos no estaba preparado para leerla.
+objeto: envelope
+clip: envelope mailbox | envelope letter table | opening envelope letter | envelope mail
+quien: nadie
+lugar: casa
+grande: si

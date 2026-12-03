@@ -22,7 +22,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 CACHE = Path(os.environ.get("DOC_CACHE", Path.home() / ".cache" / "doscaminos-doc"))
 
 
-def comprobar(mp4: Path, mini: Path, duracion: float, prueba: bool):
+def comprobar(mp4: Path, mini: Path, duracion: float, prueba: bool, linea=None):
     from .verificar import Resultado, verificar
 
     rango = (duracion, duracion) if prueba else (480, 600)  # ~9 min (entre 8 y 10)
@@ -30,6 +30,11 @@ def comprobar(mp4: Path, mini: Path, duracion: float, prueba: bool):
                     bucle=False)
     mb = mp4.stat().st_size / 1e6
     res.append(Resultado("Tamaño menor de 95 MB", 0 < mb < 95, f"{mb:.1f} MB"))
+    if linea is not None and linea.frases:  # la voz llega hasta el final (sin planos mudos de relleno)
+        fin_voz = max(ini + loc.duracion for _, loc, ini in linea.frases)
+        res.append(Resultado("La voz llega hasta el final", duracion - fin_voz <= 4.0,
+                             f"la voz acaba en {fin_voz:.1f} s de {duracion:.1f} s"
+                             + ("" if duracion - fin_voz <= 4.0 else ": añade frases al guion")))
     return res
 
 
@@ -54,7 +59,7 @@ def procesar(archivos: list[Path], destino: Path | None, salida: Path, solo_prue
             continue
         fallos = []
         for idioma, r in resultado.items():
-            for c in comprobar(r["mp4"], r["miniatura"], r["linea"].duracion, g.modo == "prueba"):
+            for c in comprobar(r["mp4"], r["miniatura"], r["linea"].duracion, g.modo == "prueba", r["linea"]):
                 print(f"  [{idioma}] {'✅' if c.ok else '❌'} {c.nombre}: {c.detalle}")
                 if not c.ok:
                     fallos.append(f"[{idioma}] El vídeo no pasó '{c.nombre}': {c.detalle}")
