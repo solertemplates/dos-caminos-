@@ -150,6 +150,7 @@
 3928  # búsqueda de done-not-perfect: calculator
 3967  # búsqueda de done-not-perfect: frame
 4006  # búsqueda de done-not-perfect: clean living room interior
+4044  # búsqueda de done-not-perfect: form
 4045  # búsqueda de done-not-perfect: form
 4046  # búsqueda de done-not-perfect: form
 4073  # búsqueda de done-not-perfect: magnifier
@@ -843,6 +844,7 @@
 69623  # búsqueda de done-not-perfect: library books shelves
 69628  # búsqueda de done-not-perfect: school library
 71487  # búsqueda de done-not-perfect: spiral
+71494  # búsqueda de done-not-perfect: new suv
 71554  # búsqueda de done-not-perfect: city bus street
 71715  # búsqueda de done-not-perfect: spiral
 71745  # búsqueda de done-not-perfect: cake
@@ -907,6 +909,7 @@
 82790  # búsqueda de done-not-perfect: friends dinner table
 83865  # búsqueda de done-not-perfect: credit card payment
 83866  # búsqueda de done-not-perfect: woman sitting sofa backlight
+83870  # búsqueda de done-not-perfect: woman sitting sofa backlight
 83926  # búsqueda de done-not-perfect: hotel lobby
 84005  # búsqueda de done-not-perfect: books reading lamp night
 84006  # búsqueda de done-not-perfect: book
@@ -1282,6 +1285,7 @@
 143861  # búsqueda de done-not-perfect: home
 143988  # búsqueda de done-not-perfect: hospital building
 144001  # búsqueda de done-not-perfect: hospital building
+144005  # búsqueda de done-not-perfect: hospital building
 144006  # búsqueda de done-not-perfect: hospital building
 144010  # usado en done-not-perfect
 144012  # búsqueda de done-not-perfect: hospital building
@@ -1756,6 +1760,7 @@
 272519  # búsqueda de done-not-perfect: office building exterior
 272667  # búsqueda de done-not-perfect: man bills stress table
 273760  # búsqueda de done-not-perfect: signature
+273921  # búsqueda de done-not-perfect: laptop
 273922  # búsqueda de done-not-perfect: empty office
 273927  # búsqueda de done-not-perfect: laptop
 274303  # búsqueda de done-not-perfect: houses neighborhood aerial
@@ -1812,6 +1817,7 @@
 331748  # búsqueda de done-not-perfect: photographs
 333600  # búsqueda de done-not-perfect: snow ball
 335735  # búsqueda de done-not-perfect: sunrise city aerial
+335736  # búsqueda de done-not-perfect: sunrise city aerial
 335742  # búsqueda de done-not-perfect: apartment keys
 336102  # búsqueda de done-not-perfect: city aerial morning
 336253  # búsqueda de done-not-perfect: bus stop city
@@ -1866,6 +1872,7 @@
 378905  # búsqueda de done-not-perfect: scissors
 378906  # búsqueda de done-not-perfect: scissors
 378907  # búsqueda de done-not-perfect: scissors
+378908  # búsqueda de done-not-perfect: scissors
 378909  # búsqueda de done-not-perfect: scissors
 378917  # búsqueda de done-not-perfect: scissors
 378918  # búsqueda de done-not-perfect: scissors
