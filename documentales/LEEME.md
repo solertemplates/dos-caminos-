@@ -54,6 +54,25 @@ No son los Shorts de muñequitos de la app: son vídeos reales, como el document
 - **Short suelto**: un guion con `formato: short` en la cabecera es un solo Short vertical de 60 s.
 - Mismas reglas de voz, música, subtítulos fijos, efectos y clips que el documental.
 
+### 6. Finales
+- El final **siempre va hacia delante**: responde la pregunta del principio y cierra con **una frase que golpea**.
+- **Nunca se vuelve a escenas anteriores** (ni el mismo lugar ni planos que recuerden a lo de antes): las últimas
+  frases llevan planos nuevos que miran al futuro o al momento presente.
+
+### 7. Guiones de los Shorts
+- Los guiones de los Shorts **los escribe la autora** dentro de cada guion de documental (bloques `== SHORT n`).
+  Claude no los escribe ni los cambia: solo ajusta los planos (`clip:`, `objeto:`, `pin:`) si se le pide.
+
+### 8. Transición a la tensión (estilo documental estadounidense actual, tipo Netflix)
+Cada vez que entra la música tensa (`musica: tension` o `suspense` en mitad del vídeo):
+- **Sonido:** 1–2 s antes la música se va apagando y queda un silencio corto con solo un tono grave; suena un
+  **«riser»** que sube; **corte seco con un golpe grave («boom»)** y entra la música tensa de golpe.
+- **Imagen:** un **destello** justo en el golpe (nunca fotogramas negros) y el primer plano tenso con **zoom lento
+  hacia dentro**.
+
+### 9. Voces fijas
+- Voz femenina: **es-MX-DaliaNeural** (Dalia), siempre. Narrador: el elegido en la comparación (es-MX-JorgeNeural).
+
 ## Hacer un documental desde el iPhone
 
 1. En github.com (Safari), entra en el repositorio → carpeta `documentales/episodios/`.
