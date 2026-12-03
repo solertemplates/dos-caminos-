@@ -164,7 +164,7 @@ grande: si
 
 es: Ella guardó cada billete en un cajón… {!sin abrirlo nunca}.
 objeto: drawer | money envelope | cash envelope | envelopes
-clip: drawer money | drawer cash | opening drawer money | drawer envelopes | money envelope | cash envelope
+clip: drawer money | drawer cash | opening drawer money | drawer envelopes | money envelope | cash envelope | drawer opening | open drawer | chest of drawers | drawer
 quien: nadie
 lugar: cocina
 giro: si
@@ -206,12 +206,13 @@ giro: si
 musica: triste
 
 es: En la mesa de la cocina, junto al teléfono, seguía la cena servida para dos.
-clip: dinner table two plates | kitchen table dinner | table set dinner candle
+objeto: plate | dinner | table setting
+clip: dinner table two plates | kitchen table dinner | dinner table plates | table setting dinner
 quien: nadie
 lugar: cocina
 
 es: Llama hoy a quien te espera. {+Mañana puede ser tarde}.
-clip: elderly woman alone window | old woman window | senior woman window | elderly woman looking window | grandmother window
+clip: elderly woman alone window | old woman window | senior woman window | elderly woman looking window | grandmother window | old woman sitting alone | elderly woman back | senior woman alone home
 quien: nadie
 lugar: casa
 grande: si

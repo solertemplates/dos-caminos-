@@ -59,7 +59,7 @@ ANCLA = {"casa": {"interior", "living", "apartment", "bedroom", "sofa", "couch",
          "aeropuerto": {"airport", "terminal", "airplane", "plane", "flight", "departure"}}
 EXTERIOR = {"garden", "forest", "jungle", "nature", "tree", "plant", "beach", "mountain", "field", "park", "flower"}
 # Lugares venidos a menos o de miedo: no encajan con el tono de la historia.
-DESENTONA = {"teddy", "toy", "christmas", "halloween", "abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horror", "creepy", "grunge", "messy",
+DESENTONA = {"teddy", "toy", "booth", "christmas", "halloween", "abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horror", "creepy", "grunge", "messy",
              "war", "broken", "derelict", "spooky"}
 # Objetos que llaman la atención: si la frase no los pide, el clip no encaja (p. ej. "notebook" no es un portátil).
 LLAMATIVOS = {"laptop", "computer", "keyboard", "smartphone", "phone", "tablet", "car", "dog", "cat", "baby", "mug", "cup",
