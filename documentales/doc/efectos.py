@@ -86,10 +86,14 @@ class Efectos:
                     continue
                 if not ({w for w in re.findall(r"[a-z]+", titulo.lower())} & palabras):
                     continue
+                # fuera las grabaciones de alguien DICIENDO la palabra (Lingua Libre, pronunciaciones) y la música
+                if re.search(r"^File:LL-|pronunc|\((ita|eng|spa|fra|deu|por|[a-z]{3})\)|spoken|speech|voice|word|"
+                             r"song|music|remix|loop", titulo, re.I):
+                    continue
                 if (ii.get("size") or 0) > 6_000_000:
                     continue
                 vistos.add(titulo)
-                autor = re.sub(r"<[^>]+>", "", meta.get("Artist", {}).get("value", "")).strip() or "autor desconocido"
+                autor = " ".join(re.sub(r"<[^>]+>", " ", meta.get("Artist", {}).get("value", "")).split()) or "autor desconocido"
                 pagina = ii.get("descriptionurl") or f"https://commons.wikimedia.org/wiki/{urllib.parse.quote(titulo)}"
                 out.append((ii.get("size") or 0, titulo, ii["url"], lic, autor, pagina))
         return sorted(out)  # los más ligeros primero (efectos cortos)

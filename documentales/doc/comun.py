@@ -52,6 +52,14 @@ def guardar_wav(ruta: Path, x: np.ndarray) -> None:
 
 def texto_errores(problemas: list[tuple[str, list[str]]]) -> str:
     fecha = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    solo_avisos = all(e.startswith("Aviso:") for _, errores in problemas for e in errores)
+    if solo_avisos:  # el vídeo se hizo bien: son solo avisos para revisar
+        lineas = ["El documental se hizo bien. Solo hay estos avisos (no hace falta corregir nada):", ""]
+        for archivo, errores in problemas:
+            lineas.append(f"Archivo: {archivo}")
+            lineas += [f"  {i}. {e[len('Aviso:'):].strip()}" for i, e in enumerate(errores, 1)]
+            lineas.append("")
+        return "\n".join(lineas)
     lineas = ["Hay que corregir algo antes de poder hacer el documental.", ""]
     for archivo, errores in problemas:
         lineas.append(f"Archivo: {archivo}")
