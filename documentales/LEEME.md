@@ -43,14 +43,25 @@ También se puede lanzar a mano: **Actions → Documentales largos → Run workf
     color café, medios dorados, altas luces color crema y un toque de sepia; el mismo en todo el vídeo.
 - **Voz:** Edge TTS. Un narrador principal y una voz femenina (`voz: mujer`) para los personajes y los
   momentos clave. En español el narrador se elige comparando **es-US-AlonsoNeural** y **es-MX-JorgeNeural** con
-  el mismo texto (se queda la más natural y ágil); la velocidad se ajusta a unas 168 palabras por minuto.
-  El informe y las dos muestras se publican junto al vídeo.
+  el mismo texto. **Velocidad natural**: nunca se acelera más de un **+5 %**, con pausas reales entre frases
+  (0,65 s) y un silencio más largo antes de cada giro (1,2 s). Voz femenina: se graban muestras de
+  **es-MX-DaliaNeural, es-US-PalomaNeural y es-ES-ElviraNeural** (`voz_mujer_*.mp3`, junto al vídeo) para
+  elegir; la elegida se fija en el guion con `voz_mujer: ...` (si no, Dalia).
 - **Música:** Kevin MacLeod (incompetech.com, CC BY 4.0). Solo se genera el texto de créditos (en `_textos.txt`).
-  El gancho con suspense y a buen volumen; después más suave y siempre por debajo de la voz. Ningún trozo dura
-  más de 20 s y cada cambio cae en un giro (`giro: si`) o en una escena nueva; cada trozo se apaga poco a poco y
-  hay casi un segundo de respiro antes del siguiente.
-- **Subtítulos:** palabra a palabra: `{+verde}` logros y hábitos buenos, `{-rojo}` deudas y hábitos malos,
-  `{!amarillo}` riesgos; el resto en blanco.
+  Acompaña lo que pasa: cada sección y cada giro pueden pedir un ambiente (`musica: triste` en el dolor o la
+  despedida, `tension` en el suspense, `esperanza` cuando algo sale bien…). **Solo cambia en los giros** (y al
+  empezar un capítulo), entrando y saliendo poco a poco, con casi un segundo de respiro. Siempre suave y por
+  debajo de la voz.
+- **Subtítulos:** **una sola línea centrada, fija abajo y a la misma altura en todo el vídeo**; si la frase es
+  larga se parte en trozos (34 letras como mucho) sin mover la posición. Palabra a palabra: `{+verde}` logros y
+  hábitos buenos, `{-rojo}` deudas y hábitos malos, `{!amarillo}` riesgos; el resto en blanco.
+- **Gancho tremendo (primeros 3 s):** todo a la vez: la primera frase es una pregunta o una afirmación que impacta
+  y deja intriga; el plano más fuerte y emotivo con **zoom lento hacia dentro**; la música entra **de golpe**;
+  un **golpe grave** y el efecto que pida la frase (`efecto: latido`, `golpe`, `whoosh`, `puerta`, `telefono`,
+  `reloj`, `lluvia`).
+- **Efectos de sonido:** de Wikimedia Commons, solo dominio público, CC0 o CC BY (sus créditos van solos a la
+  descripción). En los giros, un «whoosh» suave (u otro con `efecto:`). Si Commons no responde, el efecto lo
+  crea el programa y se avisa.
 - **Títulos de capítulo:** letra fina y minimalista (Montserrat Light, estilo Netflix), nunca Arial.
 - **Comprobaciones:** 1920x1080, 30 fps constantes, H.264 High, AAC 48 kHz, ningún fotograma negro, nunca en
   silencio, duración (60 s exactos la prueba, 8–10 min el completo), menos de 95 MB.

@@ -743,7 +743,7 @@ Ejemplos de cada final nuevo:
 | `js/mp4strip.js` | Quita la pista de audio de un MP4 (para «Descargar sin música») y lee sus pistas para el Diagnóstico (`inspectMp4`) |
 | `js/render.js` | Composición, estrellas, textos, línea de tiempo, zona segura |
 | `js/angulos.js` | Ángulos de cámara (línea ANGULO): lateral, de frente, desde arriba (vista aérea de cada escena) y contrapicado |
-| `documentales/` | **Documentales largos** (16:9, ~9 min), aparte de la app de Shorts: guion `.txt`, clips de Pixabay, voces Edge TTS, música de Kevin MacLeod y subtítulos. Filtro de color propio (cálido y emotivo), ningún clip repetido y ninguno de done-not-perfect (`documentales/clips_prohibidos.txt`). Se hacen con el workflow «Documentales largos» y se publican en Releases. Ver `documentales/LEEME.md` |
+| `documentales/` | **Documentales largos** (16:9, ~9 min), aparte de la app de Shorts: guion `.txt`, clips de Pixabay, voces Edge TTS, música de Kevin MacLeod y subtítulos. Voz natural (+5 % como mucho, pausas reales), música que acompaña y solo cambia en los giros, subtítulos en una línea fija abajo, gancho con zoom, golpe de música y efecto de sonido (Wikimedia Commons). Filtro de color propio (cálido y emotivo), ningún clip repetido y ninguno de done-not-perfect (`documentales/clips_prohibidos.txt`). Se hacen con el workflow «Documentales largos» y se publican en Releases. Ver `documentales/LEEME.md` |
 | `js/lago.js` | Escena «lago»: la orilla, el agua y la barca (arreglar, zarpar, remar, cruzar y celebrar) |
 | `js/voz.js` | Una sola historia y luego se divide (INICIO / SEPARAR) y VOZ sincronizada con subtítulos |
 | `js/camara.js` | Planos: general y primer plano (línea PLANO), cámara que se acerca y se aleja |

@@ -23,14 +23,22 @@ import numpy as np
 
 SR = 48000
 CANDIDATOS_NARRADOR = {"es": ["es-US-AlonsoNeural", "es-MX-JorgeNeural"], "en": ["en-US-AndrewNeural", "en-US-BrianNeural"]}
-VOZ_MUJER = {"es": ["es-MX-DaliaNeural", "es-US-PalomaNeural"], "en": ["en-US-AvaNeural", "en-US-EmmaNeural"]}
-OBJETIVO_PPM = 168  # palabras por minuto
-PAUSA = 0.30  # segundos entre frases
+VOZ_MUJER = {"es": ["es-MX-DaliaNeural", "es-US-PalomaNeural", "es-ES-ElviraNeural"], "en": ["en-US-AvaNeural", "en-US-EmmaNeural"]}
+OBJETIVO_PPM = 150  # palabras por minuto: ritmo natural de documental
+MAX_ACELERAR = 5  # % como mucho: la voz nunca se acelera de más (suena natural)
+PAUSA = 0.65  # segundos de pausa real entre frases
+PAUSA_GIRO = 1.2  # silencio antes de un giro (deja respirar y crea tensión)
 MUESTRA = {
     "es": "Dos hermanos. El mismo avión. El mismo país nuevo. Uno llamó a su madre cada domingo, aunque doliera. "
           "El otro esperó el momento perfecto. Diez años después, solo uno de ellos sabía lo que había pasado de verdad.",
     "en": "Two brothers. The same plane. The same new country. One called his mother every Sunday, even when it hurt. "
           "The other waited for the perfect moment. Ten years later, only one of them knew what had really happened.",
+}
+
+
+MUESTRA_MUJER = {
+    "es": "Hijo… ¿por qué nunca llamaste? Yo te esperaba cada domingo, al lado del teléfono, con la cena caliente.",
+    "en": "Son… why didn't you ever call? I waited for you every Sunday, next to the phone, with dinner still warm.",
 }
 
 
@@ -174,7 +182,7 @@ class Narrador:
         raise RuntimeError(f"Edge TTS falló con todas las voces ({type(ultimo).__name__}: {ultimo}).")
 
     def calibrar(self, frases: list[str]):
-        """Ajusta la velocidad para que la voz vaya a unas 168 palabras por minuto."""
+        """Velocidad natural: se ajusta hacia unas 150 palabras por minuto, pero nunca más de un +5 %."""
         # se mide con frases normales de la historia (sin comillas ni puntos suspensivos, que alargan las pausas)
         limpias = [re.sub(r"[\"«»“”…]|\.\.\.", " ", f) for f in frases]
         muestra = " ".join(limpias[:6]) or MUESTRA[self.idioma]
@@ -184,6 +192,20 @@ class Narrador:
         palabras = len(muestra.split())
         ppm = palabras / max(0.5, loc.duracion) * 60
         pct = int(round((OBJETIVO_PPM * 1.06 / ppm - 1) * 100))  # +6 %: las pausas entre frases también cuentan
-        pct = max(-15, min(35, pct))
+        pct = max(-10, min(MAX_ACELERAR, pct))
         self.velocidad = f"{pct:+d}%"
         return ppm, self.velocidad
+
+
+def muestras_mujer(idioma: str, carpeta: Path) -> str:
+    """Graba la misma frase con cada voz femenina candidata (voz_mujer_<voz>.mp3) para elegir la más cálida."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    lineas = []
+    for voz in VOZ_MUJER[idioma]:
+        try:
+            datos, _ = edge_bruto(MUESTRA_MUJER[idioma], voz)
+            (carpeta / f"voz_mujer_{voz}.mp3").write_bytes(datos)
+            lineas.append(f"Muestra femenina: voz_mujer_{voz}.mp3")
+        except Exception as e:  # noqa: BLE001
+            lineas.append(f"{voz}: no respondió ({type(e).__name__}).")
+    return "\n".join(lineas)

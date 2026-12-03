@@ -29,7 +29,8 @@ from .clips import Buscador, sondear
 from .comun import guardar_wav
 from .guion import Guion
 from .musica import Discoteca, pieza, trozos
-from .voz import CANDIDATOS_NARRADOR, PAUSA, SR, VOZ_MUJER, Narrador, comparar_narradores
+from .efectos import Efectos
+from .voz import CANDIDATOS_NARRADOR, PAUSA, PAUSA_GIRO, SR, VOZ_MUJER, Narrador, comparar_narradores, muestras_mujer
 
 ANCHO, ALTO, FPS = 1920, 1080, 30
 MARGEN = 1.10  # el clip se decodifica un 10 % más grande para poder moverse sin bordes
@@ -124,7 +125,22 @@ def partir(span: float) -> list[float]:
     return [span / n] * n
 
 
-def linea_de_tiempo(g: Guion, idioma: str, narradores: dict, hasta: float | None) -> Linea:
+def linea_de_tiempo(g: Guion, idioma: str, narradores: dict, hasta: float | None, pausa_extra: float = 0.0) -> Linea:
+    """Línea de tiempo. En la prueba (duración fija), si la última frase que cabe acaba antes del final, se reparte
+    lo que sobra entre las pausas (pausas algo más largas, nunca planos mudos al final)."""
+    ln = _linea(g, idioma, narradores, hasta, pausa_extra)
+    if hasta is not None and not pausa_extra and ln.frases:
+        fin_voz = max(ini + loc.duracion for _, loc, ini in ln.frases)
+        hueco = hasta - 1.5 - fin_voz
+        if hueco > 0.3:
+            extra = min(0.6, hueco / len(ln.frases))
+            otra = _linea(g, idioma, narradores, hasta, extra)
+            if len(otra.frases) == len(ln.frases):
+                return otra
+    return ln
+
+
+def _linea(g: Guion, idioma: str, narradores: dict, hasta: float | None, pausa_extra: float) -> Linea:
     t = 0.0
     frases, trozos, titulos, secciones, giros = [], [], [], [], []
     todas = g.frases()
@@ -132,20 +148,24 @@ def linea_de_tiempo(g: Guion, idioma: str, narradores: dict, hasta: float | None
         secciones.append((t, sec.musica, sec.tipo))
         for fi, f in enumerate(sec.frases):
             loc = narradores[f.voz].decir(f.limpio(idioma))  # narrador o voz femenina
-            if f.giro:
-                giros.append(t)
-            extra = 0.0
+            extra = PAUSA_GIRO if (f.giro and frases and fi > 0) else 0.0  # silencio antes del giro
             if fi == 0 and sec.tipo == "capitulo":
                 tx = TEXTOS[idioma]
                 titulos.append((t, f"{tx['capitulo']} {sec.numero}", sec.titulo[idioma].upper(), sec.rotulo))
-                extra = PAUSA_CAPITULO
+                extra += PAUSA_CAPITULO
             elif fi == 0 and sec.tipo == "avance":
                 siguiente = g.cabecera.get(f"siguiente_{idioma}", "")
                 titulos.append((t, TEXTOS[idioma]["avance"], siguiente.upper(), ""))
-                extra = PAUSA_CAPITULO
-            span = extra + loc.duracion + PAUSA
+                extra += PAUSA_CAPITULO
+            span = extra + loc.duracion + PAUSA + pausa_extra
             if hasta is not None and t + span > hasta - 0.2:
                 return _rellenar(Linea(idioma, frases, trozos, titulos, hasta, secciones, giros), t, todas)
+            if f.giro:
+                giros.append(t + extra * 0.6)  # la música cambia en el silencio, justo antes de la frase
+            if f.musica and fi > 0:  # cambio de ambiente: la música acompaña lo que pasa
+                secciones.append((t + extra * 0.6, f.musica, sec.tipo))
+            elif f.musica and fi == 0:
+                secciones[-1] = (secciones[-1][0], f.musica, sec.tipo)
             frases.append((f, loc, t + extra))
             for k, d in enumerate(partir(span)):
                 trozos.append(Trozo(t + sum(partir(span)[:k]), d, todas.index(f), k))
@@ -171,7 +191,7 @@ def _rellenar(ln: Linea, t: float, todas) -> Linea:
 
 # ================================================================== VÍDEO
 def _render_trozo(args):
-    ruta, desde, dur, salida, semilla, n = args
+    ruta, desde, dur, salida, semilla, n, entrada = args
     rnd = random.Random(semilla)
     w, h = int(ANCHO * MARGEN) // 2 * 2, int(ALTO * MARGEN) // 2 * 2
     muestra = _leer(ruta, desde + dur / 2, w // 4, h // 4, 1)
@@ -186,6 +206,8 @@ def _render_trozo(args):
     acerca = rnd.random() < 0.6
     z0, z1 = (1.0, 1.065) if acerca else (1.065, 1.0)
     px, py = rnd.uniform(-1, 1), rnd.uniform(-0.6, 0.6)
+    if entrada:  # el primer plano del gancho: zoom lento hacia dentro, centrado
+        z0, z1, px, py = 1.0, 1.09, 0.0, 0.0
     ultimo = None
     for i in range(n):
         datos = lector.stdout.read(w * h * 3)
@@ -243,8 +265,48 @@ def _limpiar(w: str) -> str:
     return w.replace("{", "").replace("}", "").replace("\\", "")
 
 
+MAX_LETRAS = 34  # una sola línea: si la frase es más larga, se parte en trozos (siempre en el mismo sitio)
+Y_SUB = ALTO - FRANJA - 62  # altura fija de los subtítulos en TODO el vídeo
+
+
+def lineas_sub(palabras) -> list[list[int]]:
+    """Trozos de UNA línea (34 letras como mucho): primero se corta en la puntuación; si un trozo sigue siendo
+    largo, se parte en partes iguales; un trozo muy corto se junta con el anterior si cabe."""
+    largo = lambda g: sum(len(palabras[k][0]) for k in g) + len(g) - 1
+    frases, actual = [], []
+    for k, (w, _) in enumerate(palabras):
+        actual.append(k)
+        if w[-1:] in ".,!?…;:":
+            frases.append(actual)
+            actual = []
+    if actual:
+        frases.append(actual)
+    grupos = []
+    for fr in frases:
+        n = max(1, math.ceil(largo(fr) / MAX_LETRAS), math.ceil(len(fr) / 6))
+        while True:  # n partes de tamaño parecido (en letras)
+            total, partes, cur = largo(fr), [], []
+            for k in fr:
+                cur.append(k)
+                if len(partes) < n - 1 and largo(cur) >= total / n:
+                    partes.append(cur)
+                    cur = []
+            if cur:
+                partes.append(cur)
+            if all(largo(p_) <= MAX_LETRAS for p_ in partes) or n > len(fr):
+                break
+            n += 1
+        for p_ in partes:
+            if grupos and largo(p_) <= 8 and largo(grupos[-1]) + 1 + largo(p_) <= MAX_LETRAS:
+                grupos[-1] = grupos[-1] + p_
+            else:
+                grupos.append(p_)
+    return grupos
+
+
 def subtitulos(linea: Linea, fuente: str, fuente_fina: str = "") -> str:
-    """Subtítulos ASS: grupos de hasta 4 palabras; la palabra que suena se ilumina y crece."""
+    """Subtítulos ASS: UNA línea centrada, fija abajo y a la misma altura en todo el vídeo; la palabra que suena
+    se ilumina con su color (verde, rojo, amarillo o blanco)."""
     cab = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {ANCHO}
@@ -254,7 +316,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{fuente},82,&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,1,0,1,4.5,2,2,120,120,{FRANJA + 70},1
+Style: Sub,{fuente},76,&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,1,0,1,4.5,2,2,120,120,{FRANJA + 70},1
 Style: Grande,{fuente},84,&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,2,0,1,5,3,5,160,160,0,1
 Style: Capitulo,{fuente_fina or fuente},34,&H00C8C8C8,&H00C8C8C8,&H00000000,&H00000000,0,0,0,0,100,100,14,0,1,0,0,5,100,100,0,1
 Style: Titulo,{fuente_fina or fuente},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,10,0,1,0,1.5,5,100,100,0,1
@@ -278,33 +340,24 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             from .voz import repartir
 
             tiempos = repartir(" ".join(w for w, _ in palabras), loc.duracion)
-        if f.grande:
-            texto = " ".join(_colorear(w.upper(), c) for w, c in palabras)
-            ev.append(f"Dialogue: 1,{_t(ini)},{_t(ini + loc.duracion + 0.4)},Grande,,0,0,0,,{{\\q0\\fad(250,300)}}{texto}")
-            continue
-        grupos, actual = [], []
-        for k, (w, c) in enumerate(palabras):
-            actual.append(k)
-            if len(actual) >= 4 or w[-1:] in ".,!?…;:":
-                grupos.append(actual)
-                actual = []
-        if actual:
-            grupos.append(actual)
-        for gi, g in enumerate(grupos):
-            fin_grupo = ini + (tiempos[grupos[gi + 1][0]][1] if gi + 1 < len(grupos) else tiempos[g[-1]][2] + 0.25)
-            for k in g:
+        if f.grande:  # minigancho: en mayúsculas, pero en la MISMA línea fija de abajo
+            palabras = [(w.upper(), c) for w, c in palabras]
+        for gi, grupo in enumerate(lineas_sub(palabras)):
+            siguiente = lineas_sub(palabras)[gi + 1][0] if gi + 1 < len(lineas_sub(palabras)) else None
+            fin_grupo = ini + (tiempos[siguiente][1] if siguiente is not None else tiempos[grupo[-1]][2] + 0.25)
+            for k in grupo:
                 a = ini + tiempos[k][1]
-                b = ini + tiempos[k + 1][1] if k != g[-1] else fin_grupo  # nunca se solapan dos líneas
+                b = ini + tiempos[k + 1][1] if k != grupo[-1] else fin_grupo  # nunca se solapan dos líneas
                 partes = []
-                for j in g:
+                for j in grupo:
                     w, c = palabras[j]
                     w = _limpiar(w)
-                    if j == k:
-                        partes.append(f"{{\\fscx112\\fscy112\\c{COLORES_ASS.get(c, '&H00FFFFFF&')}}}{w}{{\\r}}")
+                    if j == k:  # la palabra que suena se ilumina (sin crecer: la línea no se mueve)
+                        partes.append(f"{{\\c{COLORES_ASS.get(c, '&H00FFFFFF&')}\\alpha&H00&}}{w}")
                     else:
-                        base = COLORES_ASS.get(c, "&H00E6E6E6&")
-                        partes.append(f"{{\\c{base}\\alpha&H30&}}{w}{{\\r}}")
-                ev.append(f"Dialogue: 0,{_t(a)},{_t(max(b, a + 0.08))},Sub,,0,0,0,,{' '.join(partes)}")
+                        partes.append(f"{{\\c{COLORES_ASS.get(c, '&H00E6E6E6&')}\\alpha&H40&}}{w}")
+                ev.append(f"Dialogue: 0,{_t(a)},{_t(max(b, a + 0.08))},Sub,,0,0,0,,{{\\an2\\pos({ANCHO // 2},{Y_SUB})\\q2}}"
+                          + " ".join(partes))
     return cab + "\n".join(ev) + "\n"
 
 
@@ -314,12 +367,13 @@ def _colorear(w, c):
 
 
 # ================================================================== AUDIO
-def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict) -> tuple[np.ndarray, list[str]]:
-    """Voz + música por trozos de 20 s como mucho (cambia en los giros y en las escenas nuevas).
+def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: Efectos | None = None) -> tuple[np.ndarray, list[str]]:
+    """Voz + música + efectos.
 
-    * El gancho: música de suspense a buen volumen (baja un poco cuando habla la voz).
-    * El resto: más suave y siempre por debajo de la voz (baja bastante mientras habla).
-    * Cada trozo se va apagando poco a poco y hay casi un segundo de respiro antes del siguiente.
+    * La música acompaña lo que pasa y SOLO cambia en los giros, en los cambios de ambiente y en las secciones;
+      entra y sale poco a poco. Siempre suave y por debajo de la voz (baja aún más mientras habla).
+    * El primer segundo ataca: la música entra de golpe y suena un golpe grave (y el efecto de la primera frase).
+    * Los giros llevan un efecto suave («whoosh» o el que diga la frase).
     """
     n = int(round(linea.duracion * SR))
     voz = np.zeros(n, np.float32)
@@ -339,7 +393,7 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict) -> tuple[n
     gancho = np.zeros(n, np.float32)  # 1 donde suena la música del gancho (más fuerte)
     titulos = []
     anterior = None
-    lista = trozos(obligatorios, posibles, linea.duracion)
+    lista = trozos(obligatorios, posibles, linea.duracion)  # (posibles no se usa: no cambia en mitad de una escena)
     for k, (a, b) in enumerate(lista):
         _, ambiente, tipo = seccion_de(a)
         clave = (k, ambiente)
@@ -349,7 +403,7 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict) -> tuple[n
         cruda, titulo, desde = musicas_previas[clave]
         anterior = titulo
         es_gancho = tipo == "gancho"
-        trozo = pieza(cruda, b - a, desde, es_gancho, ultimo=k == len(lista) - 1)
+        trozo = pieza(cruda, b - a, desde, golpe=(k == 0), ultimo=k == len(lista) - 1)
         i0 = int(round(a * SR))
         m = min(len(trozo), n - i0)
         musica[i0:i0 + m] += trozo[:m]
@@ -359,9 +413,26 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict) -> tuple[n
     # La música baja mientras habla la voz (envolvente suave): en el gancho, un poco; después, mucho.
     habla = np.convolve((np.abs(voz) > 0.02).astype(np.float32), np.ones(int(0.35 * SR)) / int(0.35 * SR), "same")
     habla = np.clip(habla * 3, 0, 1)
-    ganancia = np.where(gancho > 0, 0.95 - 0.3 * habla, 0.42 - 0.24 * habla)
+    ganancia = np.where(gancho > 0, 0.55 - 0.3 * habla, 0.32 - 0.2 * habla)  # siempre suave, debajo de la voz
     final_fade = np.clip((linea.duracion - np.arange(n) / SR) / 0.8, 0, 1)
-    pista = musica * (ganancia * final_fade)[:, None] + voz[:, None]
+    sfx = np.zeros(n, np.float32)
+    if efectos is not None:
+        def poner(tipo, t, vol, acabar_en=False):
+            x = efectos.efecto(tipo).audio * vol
+            i0 = max(0, int((t - (len(x) / SR * 0.75 if acabar_en else 0)) * SR))
+            m = min(len(x), n - i0)
+            if m > 0:
+                sfx[i0:i0 + m] += x[:m]
+        poner("golpe", 0.0, 0.55)  # el primer segundo: golpe grave
+        for k, (f, loc, ini) in enumerate(linea.frases):
+            if k == 0:
+                if f.efecto and f.efecto != "golpe":
+                    poner(f.efecto, 0.15, 0.45)  # y el efecto que atrapa (latido, teléfono…)
+            elif f.efecto:
+                poner(f.efecto, ini - 0.1, 0.3 if f.efecto in ("whoosh", "lluvia", "reloj") else 0.35, f.efecto == "whoosh")
+            elif f.giro:
+                poner("whoosh", ini, 0.22, acabar_en=True)  # giro: un whoosh suave que llega con la frase
+    pista = musica * (ganancia * final_fade)[:, None] + (voz + sfx * final_fade)[:, None]
     pista = np.tanh(pista * 1.1) / np.tanh(1.1) * 0.78  # ≈ -14 LUFS, el nivel de YouTube
     return pista.astype(np.float32), list(dict.fromkeys(titulos))
 
@@ -402,6 +473,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
             voz_n, informe = g.cabecera["voz_narrador"], f"Narrador fijado en el guion: {g.cabecera['voz_narrador']}"
         else:
             voz_n, informe = comparar_narradores(i, cache, carpeta / "voces")
+        informe += "\n" + muestras_mujer(i, carpeta / "voces")  # Dalia, Paloma y Elvira: para elegir
         voz_m = g.cabecera.get("voz_mujer") or VOZ_MUJER[i][0]
         narradores = {"narrador": Narrador(i, cache, voz_n, CANDIDATOS_NARRADOR[i]), "mujer": Narrador(i, cache, voz_m, VOZ_MUJER[i])}
         for tipo, nar in narradores.items():
@@ -436,6 +508,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         informes_voz[idioma] += "\n" + resumen_clips
     registro = []
     discoteca = Discoteca(cache)
+    efectos = Efectos(cache, avisos)
     musicas: dict = {}
     salida = {}
     nombre_fuente, archivo_fuente = fuente()
@@ -450,7 +523,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
             libre = max(0.0, info["duracion"] - tr.dur - 0.6)
             desde = 0.3 + libre * 0.35
             n = int(round((tr.inicio + tr.dur) * FPS)) - int(round(tr.inicio * FPS))  # suma exacta de fotogramas
-            trabajos.append((str(ruta), desde, tr.dur, tmp / f"t{k:04d}.mp4", hash((g.id, k)) & 0xFFFF, n))
+            trabajos.append((str(ruta), desde, tr.dur, tmp / f"t{k:04d}.mp4", hash((g.id, k)) & 0xFFFF, n, k == 0))
             registro.append({"idioma": idioma, "inicio": round(tr.inicio, 2), "dur": round(tr.dur, 2),
                              "frase": next(iter(todas[fi].texto.values()), "")[:70], "objeto": todas[fi].objeto,
                              "clip": c.pagina or c.clave})
@@ -461,7 +534,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         base = tmp / "base.mp4"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy",
                         str(base)], check=True)
-        pista, titulos_musica = mezcla(ln, discoteca, musicas)
+        pista, titulos_musica = mezcla(ln, discoteca, musicas, efectos)
         wav = tmp / "audio.wav"
         guardar_wav(wav, pista)
         ass = tmp / "subs.ass"
@@ -482,7 +555,8 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         mini = carpeta / f"{g.nombre(idioma)}_miniatura.png"
         miniatura(base, mini, g.cabecera.get(f"miniatura_{idioma}", g.cabecera.get(f"titulo_{idioma}", "")),
                   archivo_fuente)  # del plano limpio, sin subtítulos
-        salida[idioma] = {"mp4": mp4, "miniatura": mini, "linea": ln, "musica": titulos_musica, "voces": informes_voz.get(idioma, "")}
+        salida[idioma] = {"mp4": mp4, "miniatura": mini, "linea": ln, "musica": titulos_musica, "voces": informes_voz.get(idioma, ""),
+                          "efectos": efectos.creditos}
         print(f"✔ {mp4.name}: {ln.duracion:.1f} s, {mp4.stat().st_size / 1e6:.1f} MB")
     (carpeta / f"{g.id}_clips.json").write_text(json.dumps(registro, ensure_ascii=False, indent=1), encoding="utf-8")
     for d in salida.values():

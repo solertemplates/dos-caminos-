@@ -36,7 +36,15 @@ Cada frase lleva:
 * voz (opcional): narrador (por defecto) o mujer (voz femenina: los personajes y los momentos clave).
 * lugar (opcional): casa, cocina, ciudad, oficina, tienda o aeropuerto (para el plano neutro).
 * giro (opcional, sí/no): aquí hay un giro: la música cambia justo en esta frase.
-* grande (opcional, sí/no): además, el texto grande en pantalla (miniganchos).
+* grande (opcional, sí/no): la frase sale en MAYÚSCULAS (minigancho), en la misma línea fija de abajo.
+* musica (opcional): la música cambia aquí a otro ambiente (triste en el dolor o la despedida, tension en el
+  suspense, esperanza cuando algo sale bien…). Ponlo en los giros: la música solo cambia en los giros.
+* efecto (opcional): efecto de sonido al empezar la frase: latido, golpe, whoosh, puerta, telefono, reloj o lluvia.
+  La primera frase del gancho lleva un golpe aunque no se ponga nada; los giros, un «whoosh» suave.
+
+EL GANCHO (primeros 3 s): la primera frase es una pregunta o una afirmación que impacta y deja intriga, con el
+plano más fuerte y emotivo de la historia (sale con zoom lento hacia dentro), la música entra con un golpe y suena
+un efecto que atrape.
 """
 from __future__ import annotations
 
@@ -51,9 +59,9 @@ IDIOMAS = ("es", "en")
 QUIEN = ("a", "b", "ambos", "nadie")
 VOCES = ("narrador", "mujer")
 LUGARES = ("casa", "cocina", "ciudad", "oficina", "tienda", "aeropuerto")
-MUSICAS = ("suspense", "intriga", "emotivo", "tension", "esperanza", "epico")
+MUSICAS = ("suspense", "intriga", "emotivo", "triste", "tension", "esperanza", "epico")
 CABECERA = {"id", "modo", "idiomas", "voz_narrador", "voz_mujer"} | {f"{c}_{i}" for c in ("titulo", "miniatura", "pregunta", "siguiente") for i in IDIOMAS}
-CAMPOS_FRASE = set(IDIOMAS) | {"clip", "objeto", "pin", "quien", "voz", "lugar", "giro", "grande"}
+CAMPOS_FRASE = set(IDIOMAS) | {"clip", "objeto", "pin", "quien", "voz", "lugar", "giro", "grande", "musica", "efecto"}
 COLOR_MARCA = {"+": "verde", "-": "rojo", "!": "amarillo"}
 _MARCA = re.compile(r"\{([+\-!])([^{}]+)\}")
 SI = ("si", "yes", "true", "1")
@@ -71,6 +79,8 @@ class Frase:
     giro: bool = False
     grande: bool = False
     seccion: int = 0
+    musica: str = ""  # la música cambia AQUÍ a este ambiente (triste, tension, esperanza…)
+    efecto: str = ""  # efecto de sonido al empezar la frase (latido, golpe, whoosh, puerta, telefono, reloj, lluvia)
 
     def limpio(self, idioma: str) -> str:
         """Texto para la voz (sin marcas de color)."""
@@ -197,8 +207,14 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
         lugar = clave(campos.get("lugar", "casa"))
         if lugar not in LUGARES:
             errores.append(f"Frase {n_frase}: 'lugar' debe ser {', '.join(LUGARES)}.")
-        if "musica" in campos:
-            sec.musica = campos["musica"]
+        musica_frase = clave(campos.get("musica", ""))
+        if musica_frase and musica_frase not in MUSICAS:
+            errores.append(f"Frase {n_frase}: 'musica' debe ser una de: {', '.join(MUSICAS)}.")
+        from .efectos import TIPOS, tipo_de
+
+        efecto = tipo_de(campos.get("efecto", "")) if campos.get("efecto") else ""
+        if campos.get("efecto") and not efecto:
+            errores.append(f"Frase {n_frase}: 'efecto' debe ser uno de: {', '.join(TIPOS)}.")
         pins = [int(x) for x in re.findall(r"\d+", campos.get("pin", ""))]
         objeto = campos.get("objeto", "").strip()
         clips = [c.strip() for c in campos.get("clip", "").split("|") if c.strip()]
@@ -206,7 +222,7 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
             clips.insert(0, objeto)  # se busca también el objeto tal cual
         sec.frases.append(Frase({i: campos.get(i, "") for i in IDIOMAS if campos.get(i)}, clips, quien, voz, lugar, objeto,
                                 pins, clave(campos.get("giro", "no")) in SI, clave(campos.get("grande", "no")) in SI,
-                                len(secciones) - 1))
+                                len(secciones) - 1, musica_frase, efecto or ""))
     ident = cab.get("id") or re.sub(r"^(\d+).*", r"doc\1", ruta.stem)
     if not re.fullmatch(r"[a-z0-9_]{3,40}", ident or ""):
         errores.append("Falta 'id:' (por ejemplo id: doc01).")

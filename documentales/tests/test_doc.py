@@ -18,9 +18,10 @@ def test_lee_el_guion():
     g = gu.cargar(EJEMPLO)
     assert g.id == "doc01" and g.modo == "prueba" and g.idiomas == ("es",)
     assert [s.tipo for s in g.secciones] == ["gancho", "capitulo"]
-    f = g.frases()[1]
+    f = g.frases()[2]
     assert f.objeto == "phone" and f.quien == "a" and ("domingo.", "verde") in f.palabras("es")
     assert any(f.voz == "mujer" for f in g.frases())
+    assert g.frases()[0].efecto == "latido" and g.frases()[0].limpio("es").startswith("¿")
     assert g.secciones[1].titulo["es"] == "LA DESPEDIDA" and g.secciones[1].rotulo == "AÑO 1"
 
 
@@ -37,14 +38,32 @@ def test_el_gancho_dura_unos_15_segundos():
     assert 22 <= palabras <= 48
 
 
-def test_musica_por_trozos_de_20_s_con_respiro():
+def test_la_musica_solo_cambia_en_los_giros_con_respiro():
     t = mu.trozos([14, 38], [3, 7, 11, 14, 19, 24, 29, 33, 38, 43, 48, 53], 60)
-    assert t[0][0] == 0 and t[-1][1] == 60
-    assert max(b - a for a, b in t) <= mu.MAX_TROZO + 1e-6
+    assert [a for a, _ in t] == [0, 14, 38]  # solo en los giros / secciones, no en cada escena
+    assert t[-1][1] == 60
     assert all(abs(t[k + 1][0] - t[k][1] - mu.RESPIRO) < 1e-6 for k in range(len(t) - 1))
-    assert 14 in [a for a, _ in t] and 38 in [a for a, _ in t]  # cambia en la escena nueva y en el giro
-    largo = mu.trozos([], [], 545)
-    assert max(b - a for a, b in largo) <= mu.MAX_TROZO + 1e-6 and largo[-1][1] == 545
+    assert mu.trozos([], [], 545) == [(0.0, 545)]
+
+
+def test_subtitulos_una_linea_fija():
+    from doc import montaje as mo
+
+    g = gu.cargar(Path(__file__).resolve().parent.parent / "episodios" / "01_la_llamada_del_domingo.txt")
+    for f in g.frases():
+        p = f.palabras("es")
+        grupos = mo.lineas_sub(p)
+        assert sum(len(x) for x in grupos) == len(p)
+        assert all(sum(len(p[k][0]) for k in x) + len(x) - 1 <= mo.MAX_LETRAS for x in grupos)
+
+
+def test_efectos_tipos_y_sinteticos():
+    from doc import efectos as ef
+
+    assert ef.tipo_de("Latido") == "latido" and ef.tipo_de("portazo") == "puerta" and ef.tipo_de("xx") is None
+    for tipo in ef.TIPOS:
+        x = ef.sintetico(tipo, 1.5)
+        assert len(x) > 0 and abs(float(abs(x).max()) - 1.0) < 1e-3
 
 
 def _cand(tags):

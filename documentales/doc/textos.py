@@ -21,7 +21,7 @@ def minutos(s: float) -> str:
     return f"{s // 60}:{s % 60:02d}"
 
 
-def generar(g, idioma: str, linea, musicas: list[str]) -> str:
+def generar(g, idioma: str, linea, musicas: list[str], efectos: list[str] | None = None) -> str:
     titulo = g.cabecera.get(f"titulo_{idioma}", g.id)
     marcas = [(0.0, ETIQ[idioma]["gancho"])]
     for ini, t0, t1, _ in linea.titulos:
@@ -35,4 +35,7 @@ def generar(g, idioma: str, linea, musicas: list[str]) -> str:
     lineas += [HASHTAGS[idioma], ""]
     if musicas:
         lineas += [ETIQ[idioma]["musica"], *[credito(m) for m in musicas], ""]
+    if efectos:
+        lineas += ["EFECTOS DE SONIDO (Wikimedia Commons)" if idioma == "es" else "SOUND EFFECTS (Wikimedia Commons)",
+                   *efectos, ""]
     return "\n".join(lineas).rstrip() + "\n"

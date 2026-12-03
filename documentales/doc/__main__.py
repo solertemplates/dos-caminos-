@@ -74,7 +74,7 @@ def procesar(archivos: list[Path], destino: Path | None, salida: Path, solo_prue
                 n = g.nombre(idioma)
                 shutil.copy(r["mp4"], destino / f"{n}.mp4")
                 shutil.copy(r["miniatura"], destino / f"{n}_miniatura.png")
-                (destino / f"{n}_textos.txt").write_text(generar(g, idioma, r["linea"], r["musica"]), encoding="utf-8")
+                (destino / f"{n}_textos.txt").write_text(generar(g, idioma, r["linea"], r["musica"], r.get("efectos")), encoding="utf-8")
                 if r.get("voces"):
                     (destino / f"{n}_voces.txt").write_text(r["voces"] + "\n", encoding="utf-8")
             for mp3 in (salida / g.id / "voces").glob("*.mp3"):

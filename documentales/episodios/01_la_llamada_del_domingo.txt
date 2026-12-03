@@ -11,6 +11,12 @@ siguiente_es: La carta
 == GANCHO
 musica: suspense
 
+es: ¿Por qué una madre guardó diez años de dinero… sin abrirlo nunca?
+clip: elderly mother window rain | old woman window waiting | rain window home evening
+quien: nadie
+lugar: casa
+efecto: latido
+
 es: Dos hermanos. El mismo avión. El mismo país nuevo.
 clip: brothers airport walking | two men airport luggage | airplane takeoff sunset
 quien: ambos
@@ -36,6 +42,7 @@ lugar: casa
 
 es: "Hijo… ¿por qué nunca llamaste?"
 voz: mujer
+musica: tension
 clip: elderly mother window rain | old woman window waiting | rain window home evening
 quien: nadie
 lugar: casa
@@ -43,7 +50,7 @@ giro: si
 grande: si
 
 == CAPITULO 1 | LA DESPEDIDA | AÑO 1
-musica: emotivo
+musica: triste
 
 es: Todo empezó en un aeropuerto, una mañana de enero.
 clip: airport departures family goodbye | airport terminal morning | airport check-in family
@@ -68,6 +75,7 @@ quien: ambos
 lugar: aeropuerto
 
 es: El primer domingo, el hermano del {+teléfono} llamó a las ocho en punto.
+efecto: telefono
 objeto: phone
 clip: video call mother smartphone | son calling mother phone | phone call home sunday
 quien: a
@@ -79,6 +87,8 @@ quien: b
 lugar: casa
 
 es: Y la semana que viene… {-nunca llegó}.
+musica: tension
+efecto: reloj
 clip: calendar pages turning | wall calendar home | clock wall home ticking
 quien: nadie
 lugar: casa
@@ -104,6 +114,7 @@ lugar: cocina
 
 es: Porque lo que ella esperaba cada domingo no se podía mandar por el banco.
 voz: mujer
+musica: triste
 clip: elderly woman waiting window | empty chair window home | rain window home evening
 quien: nadie
 lugar: casa
