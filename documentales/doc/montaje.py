@@ -202,7 +202,7 @@ def _rellenar(ln: Linea, t: float, todas) -> Linea:
 
 # ================================================================== VÍDEO
 def _render_trozo(args):
-    ruta, desde, dur, salida, semilla, n, entrada = args
+    ruta, desde, dur, salida, semilla, n, entrada, destello = args
     rnd = random.Random(semilla)
     w, h = int(ANCHO * MARGEN) // 2 * 2, int(ALTO * MARGEN) // 2 * 2
     muestra = _leer(ruta, desde + dur / 2, w // 4, h // 4, 1)
@@ -233,7 +233,13 @@ def _render_trozo(args):
         cx = w / 2 + px * (w - vw) / 2 * (0.3 + 0.7 * u)
         cy = h / 2 + py * (h - vh) / 2 * (0.3 + 0.7 * u)
         img = encuadre(ultimo, cx, cy, vw, vh)
-        enc.stdin.write(etalonar(img, tablas).tobytes())
+        img = etalonar(img, tablas)
+        if destello >= 0:  # el golpe de la tensión: un destello blanco que se apaga en ~0,2 s (nunca negro)
+            i0 = int(round(destello * FPS))
+            a = 0.0 if i < i0 - 1 else (0.5 if i == i0 - 1 else max(0.0, 0.9 * (1 - (i - i0) / 6)))
+            if a > 0:
+                img = (img.astype(np.float32) * (1 - a) + 255 * a).astype(np.uint8)
+        enc.stdin.write(img.tobytes())
     lector.kill()
     enc.stdin.close()
     if enc.wait() != 0:
@@ -379,6 +385,22 @@ def _colorear(w, c):
 
 
 # ================================================================== AUDIO
+TENSOS = ("tension", "suspense")
+
+
+def plan_musica(linea: Linea):
+    """(trozos de música, función sección-de-un-segundo, cortes a la tensión)."""
+    secciones = linea.secciones
+    inicios_sec = [t for t, _, _ in secciones[1:]]
+    # un giro justo antes de una sección nueva (menos de 4 s): manda la sección (su música empieza con ella)
+    obligatorios = inicios_sec + [g for g in (linea.giros or []) if not any(0 <= t - g < 4.0 for t in inicios_sec)]
+    seccion_de = lambda t: max((s for s in secciones if s[0] <= t + 1e-3), key=lambda s: s[0], default=secciones[0])
+    lista = trozos(obligatorios, [], linea.duracion)
+    cortes = [a for k, (a, _) in enumerate(lista) if k > 0 and seccion_de(a)[1] in TENSOS
+              and seccion_de(lista[k - 1][0])[1] not in TENSOS]
+    return lista, seccion_de, cortes
+
+
 def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: Efectos | None = None) -> tuple[np.ndarray, list[str]]:
     """Voz + música + efectos.
 
@@ -395,17 +417,11 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: E
         voz[i0:i0 + len(a)] += a
     pico = np.max(np.abs(voz)) + 1e-6
     voz = voz / pico * 0.85
-    secciones = linea.secciones
-    inicios_sec = [t for t, _, _ in secciones[1:]]
-    # un giro justo antes de una sección nueva (menos de 4 s): manda la sección (su música empieza con ella)
-    obligatorios = inicios_sec + [g for g in (linea.giros or []) if not any(0 <= t - g < 4.0 for t in inicios_sec)]
-    posibles = [ini for _, _, ini in linea.frases]
-    seccion_de = lambda t: max((s for s in secciones if s[0] <= t + 1e-3), key=lambda s: s[0], default=secciones[0])
+    lista, seccion_de, cortes = plan_musica(linea)
     musica = np.zeros((n, 2), np.float32)
     gancho = np.zeros(n, np.float32)  # 1 donde suena la música del gancho (más fuerte)
     titulos = []
     anterior = None
-    lista = trozos(obligatorios, posibles, linea.duracion)  # (posibles no se usa: no cambia en mitad de una escena)
     for k, (a, b) in enumerate(lista):
         _, ambiente, tipo = seccion_de(a)
         clave = (k, ambiente)
@@ -415,7 +431,7 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: E
         cruda, titulo, desde = musicas_previas[clave]
         anterior = titulo
         es_gancho = tipo == "gancho"
-        trozo = pieza(cruda, b - a, desde, golpe=(k == 0), ultimo=k == len(lista) - 1)
+        trozo = pieza(cruda, b - a, desde, golpe=(k == 0 or a in cortes), ultimo=k == len(lista) - 1)
         i0 = int(round(a * SR))
         m = min(len(trozo), n - i0)
         musica[i0:i0 + m] += trozo[:m]
@@ -436,6 +452,9 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: E
             if m > 0:
                 sfx[i0:i0 + m] += x[:m]
         poner("golpe", 0.0, 0.55)  # el primer segundo: golpe grave
+        for c in cortes:  # transición a la tensión: riser que sube en el silencio → golpe grave seco
+            poner("riser", c - 1.4, 0.32)
+            poner("golpe", c, 0.6)
         for k, (f, loc, ini) in enumerate(linea.frases):
             if k == 0:
                 if f.efecto and f.efecto != "golpe":
@@ -444,7 +463,7 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: E
                 # en un giro, el efecto suena en el silencio de antes (la música respira y la voz calla)
                 t0 = ini - 1.0 if f.giro and f.efecto not in ("whoosh",) else ini
                 poner(f.efecto, t0, 0.3 if f.efecto in ("whoosh", "lluvia", "reloj") else 0.35, f.efecto == "whoosh")
-            elif f.giro:
+            elif f.giro and not any(abs(ini - c) < 2.5 for c in cortes):
                 poner("whoosh", ini, 0.24, acabar_en=True)  # giro: un whoosh suave que llega con la frase
     pista = musica * (ganancia * final_fade)[:, None] + (voz + sfx * final_fade)[:, None]
     pista = np.tanh(pista * 1.1) / np.tanh(1.1) * 0.78  # ≈ -14 LUFS, el nivel de YouTube
@@ -488,7 +507,8 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
             voz_n, informe = g.cabecera["voz_narrador"], f"Narrador fijado en el guion: {g.cabecera['voz_narrador']}"
         else:
             voz_n, informe = comparar_narradores(i, cache, carpeta / "voces")
-        informe += "\n" + muestras_mujer(i, carpeta / "voces")  # Dalia, Paloma y Elvira: para elegir
+        if not g.cabecera.get("voz_mujer"):  # sin voz fijada: muestras de Dalia, Paloma y Elvira para elegir
+            informe += "\n" + muestras_mujer(i, carpeta / "voces")
         voz_m = g.cabecera.get("voz_mujer") or VOZ_MUJER[i][0]
         narradores = {"narrador": Narrador(i, cache, voz_n, CANDIDATOS_NARRADOR[i]), "mujer": Narrador(i, cache, voz_m, VOZ_MUJER[i])}
         for tipo, nar in narradores.items():
@@ -544,6 +564,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
     nombre_fuente, archivo_fuente = fuente()
     for idioma, ln in lineas.items():
         trabajos = []
+        cortes = plan_musica(ln)[2]  # transiciones a la tensión (destello + zoom lento en el plano tenso)
         tmp = Path(tempfile.mkdtemp(prefix=f"doc_{idioma}_"))
         for k, tr in enumerate(ln.trozos):
             fi = tr.frase if tr.frase in por_frase else max(por_frase)
@@ -553,7 +574,9 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
             libre = max(0.0, info["duracion"] - tr.dur - 0.6)
             desde = 0.3 + libre * 0.65  # otro momento del clip (no el mismo trozo que se suele usar)
             n = int(round((tr.inicio + tr.dur) * FPS)) - int(round(tr.inicio * FPS))  # suma exacta de fotogramas
-            trabajos.append((str(ruta), desde, tr.dur, tmp / f"t{k:04d}.mp4", hash((g.id, k)) & 0xFFFF, n, k == 0))
+            corte = next((c - tr.inicio for c in cortes if tr.inicio - 1e-3 <= c < tr.inicio + tr.dur), -1.0)
+            trabajos.append((str(ruta), desde, tr.dur, tmp / f"t{k:04d}.mp4", hash((g.id, k)) & 0xFFFF, n,
+                             k == 0 or corte >= 0, corte))
             registro.append({"idioma": idioma, "inicio": round(tr.inicio, 2), "dur": round(tr.dur, 2),
                              "frase": next(iter(todas[fi].texto.values()), "")[:70], "objeto": todas[fi].objeto,
                              "clip": c.pagina or c.clave})

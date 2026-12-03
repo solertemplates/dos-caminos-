@@ -3,6 +3,7 @@
 id: doc01
 modo: prueba
 idiomas: es
+voz_mujer: es-MX-DaliaNeural
 titulo_es: La llamada del domingo
 miniatura_es: UNA LLAMADA. DOS VIDAS.
 pregunta_es: ¿Qué decía la carta que llegó diez años después?
@@ -162,8 +163,8 @@ lugar: casa
 grande: si
 
 es: Ella guardó cada billete en un cajón… {!sin abrirlo nunca}.
-objeto: drawer
-clip: kitchen drawer opening | old kitchen drawer | rustic kitchen drawer | wooden drawer | drawer open | drawer
+objeto: drawer | money envelope | cash envelope | envelopes
+clip: drawer money | drawer cash | opening drawer money | drawer envelopes | money envelope | cash envelope
 quien: nadie
 lugar: cocina
 giro: si
@@ -190,8 +191,8 @@ giro: si
 grande: si
 
 es: Ese domingo, por primera vez en diez años, él marcó su número.
-objeto: phone
-clip: phone call home evening | man phone call window | dialing phone | phone call | smartphone call | man phone
+objeto: smartphone | mobile phone | cellphone
+clip: man dialing smartphone | dialing smartphone | man typing smartphone | man smartphone call | man calling smartphone
 quien: b
 lugar: casa
 efecto: telefono
@@ -210,7 +211,7 @@ quien: nadie
 lugar: cocina
 
 es: Llama hoy a quien te espera. {+Mañana puede ser tarde}.
-clip: family hug home | mother hugging son | phone call home evening
+clip: elderly woman alone window | old woman window | senior woman window | elderly woman looking window | grandmother window
 quien: nadie
 lugar: casa
 grande: si

@@ -15,6 +15,10 @@ on:
         description: "Guion, p. ej. documentales/episodios/01_la_llamada_del_domingo.txt (vacío = todos)"
         required: false
         default: ""
+      solo:
+        description: "Solo un vídeo de ese guion: doc01 (el documental) o short1 (vacío = todos)"
+        required: false
+        default: ""
 
 permissions:
   contents: write  # para publicar el vídeo en Releases
@@ -31,6 +35,7 @@ jobs:
       PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
       PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
       DOC_CACHE: ${{ github.workspace }}/.cache-doc
+      DOC_SOLO: ${{ inputs.solo }}
       GH_TOKEN: ${{ github.token }}
     defaults:
       run:

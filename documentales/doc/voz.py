@@ -23,7 +23,7 @@ import numpy as np
 
 SR = 48000
 CANDIDATOS_NARRADOR = {"es": ["es-US-AlonsoNeural", "es-MX-JorgeNeural"], "en": ["en-US-AndrewNeural", "en-US-BrianNeural"]}
-VOZ_MUJER = {"es": ["es-MX-DaliaNeural", "es-US-PalomaNeural", "es-ES-ElviraNeural"], "en": ["en-US-AvaNeural", "en-US-EmmaNeural"]}
+VOZ_MUJER = {"es": ["es-MX-DaliaNeural", "es-US-PalomaNeural", "es-ES-ElviraNeural"], "en": ["en-US-AvaNeural", "en-US-EmmaNeural"]}  # Dalia: la fijada
 OBJETIVO_PPM = 150  # palabras por minuto: ritmo natural de documental
 MAX_ACELERAR = 5  # % como mucho: la voz nunca se acelera de más (suena natural)
 PAUSA = 0.65  # segundos de pausa real entre frases

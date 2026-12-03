@@ -113,6 +113,9 @@ class Efectos:
     def efecto(self, tipo: str) -> Efecto:
         if tipo in self._hechos:
             return self._hechos[tipo]
+        if tipo == "riser":  # el «riser» de la transición a la tensión: lo hace el programa (sube justo hasta el golpe)
+            self._hechos[tipo] = Efecto(riser(), "")
+            return self._hechos[tipo]
         maximo = TIPOS[tipo][1]
         hecho = None
         try:
@@ -148,6 +151,21 @@ def recortar(x: np.ndarray, maximo: float) -> np.ndarray | None:
     x = x[: int(maximo * SR)].copy()
     fs = min(len(x), int(min(0.6, maximo * 0.35) * SR))
     x[-fs:] *= np.linspace(1, 0, fs) ** 1.5
+    return (x / (np.max(np.abs(x)) + 1e-9)).astype(np.float32)
+
+
+def riser(dur: float = 1.4) -> np.ndarray:
+    """Tono grave de fondo + un barrido que sube (de 150 a 1.400 Hz) y un ruido que crece; acaba seco (en el golpe)."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    u = t / dur
+    fase = 2 * np.pi * np.cumsum(150 * (1400 / 150) ** u) / SR
+    rnd = np.random.default_rng(11)
+    k = int(0.002 * SR)
+    ruido = np.convolve(rnd.standard_normal(n), np.ones(k) / k, "same")
+    grave = 0.5 * np.sin(2 * np.pi * 55 * t)
+    x = (0.6 * np.sin(fase) + 1.6 * ruido) * u ** 2.2 + grave * (0.4 + 0.6 * u)
+    x[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))
     return (x / (np.max(np.abs(x)) + 1e-9)).astype(np.float32)
 
 

@@ -96,7 +96,7 @@ def procesar_uno(g, nombre, destino, salida, generar, renderizar, problemas, avi
     print(f"✅ {nombre}: hecho {', '.join(g.nombre(i) for i in resultado)}")
 
 
-def procesar(archivos: list[Path], destino: Path | None, salida: Path, solo_prueba: bool = False) -> int:
+def procesar(archivos: list[Path], destino: Path | None, salida: Path, solo_prueba: bool = False, solo: str = "") -> int:
     from .montaje import renderizar
     from .textos import generar
 
@@ -119,6 +119,8 @@ def procesar(archivos: list[Path], destino: Path | None, salida: Path, solo_prue
                 avisos_todos.append((nombre, [f"De cada documental salen 3 Shorts y el guion tiene {len(shorts)}: "
                                               "añade bloques == SHORT n | título."]))
             trabajos = [original.largo()] + (shorts[:1] if original.modo == "prueba" else shorts)
+        if solo:  # p. ej. «short1»: solo ese vídeo (los demás no se rehacen)
+            trabajos = [t for t in trabajos if t.id.endswith(solo) or t.id == solo]
         for g in trabajos:
             procesar_uno(g, nombre, destino, salida, generar, renderizar, problemas, avisos_todos)
     if destino is not None:
@@ -137,6 +139,7 @@ def main(argv=None):
     ap.add_argument("--salida", default="salida/trabajo")
     ap.add_argument("--solo-validar", action="store_true", help="solo comprueba que los guiones estén bien")
     ap.add_argument("--prueba", action="store_true", help="solo los primeros 60 s")
+    ap.add_argument("--solo", default=os.environ.get("DOC_SOLO", ""), help="solo un vídeo: doc01 (documental) o short1")
     args = ap.parse_args(argv)
     archivos = [Path(a) for a in args.archivos if a.strip().endswith(".txt")]
     if args.todos or not archivos:
@@ -155,7 +158,7 @@ def main(argv=None):
                 malos += 1
                 print(f"❌ {e}")
         return 1 if malos else 0
-    return 1 if procesar(archivos, Path(args.destino) if args.destino else None, Path(args.salida), args.prueba) else 0
+    return 1 if procesar(archivos, Path(args.destino) if args.destino else None, Path(args.salida), args.prueba, args.solo.strip()) else 0
 
 
 if __name__ == "__main__":

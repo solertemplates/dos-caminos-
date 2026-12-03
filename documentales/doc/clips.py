@@ -39,7 +39,7 @@ CARAS = {"face", "portrait", "selfie", "headshot", "smile", "smiling", "eyes", "
 # Si no hay clip que encaje: plano neutro del lugar, sin manos.
 # (Propios de Dos Caminos: hogares familiares y cálidos, no los de done-not-perfect.)
 NEUTROS = {"casa": ["house window curtains sunlight", "old house interior wooden", "dining room interior",
-                    "window curtain wind", "bedroom window morning", "room interior sunlight", "candle table evening",
+                    "window curtain wind", "bedroom window morning", "room interior sunlight",
                     "living room interior evening", "home interior", "house interior"],
            "cocina": ["rustic kitchen interior", "cooking pot steam kitchen", "kitchen stove pot", "kitchen interior",
                       "kitchen window morning"],
@@ -59,7 +59,7 @@ ANCLA = {"casa": {"interior", "living", "apartment", "bedroom", "sofa", "couch",
          "aeropuerto": {"airport", "terminal", "airplane", "plane", "flight", "departure"}}
 EXTERIOR = {"garden", "forest", "jungle", "nature", "tree", "plant", "beach", "mountain", "field", "park", "flower"}
 # Lugares venidos a menos o de miedo: no encajan con el tono de la historia.
-DESENTONA = {"abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horror", "creepy", "grunge", "messy",
+DESENTONA = {"teddy", "toy", "christmas", "halloween", "abandoned", "ruin", "ruins", "destroyed", "dirty", "decay", "horror", "creepy", "grunge", "messy",
              "war", "broken", "derelict", "spooky"}
 # Objetos que llaman la atención: si la frase no los pide, el clip no encaja (p. ej. "notebook" no es un portátil).
 LLAMATIVOS = {"laptop", "computer", "keyboard", "smartphone", "phone", "tablet", "car", "dog", "cat", "baby", "mug", "cup",
