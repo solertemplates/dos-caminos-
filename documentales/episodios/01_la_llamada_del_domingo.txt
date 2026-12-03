@@ -30,7 +30,7 @@ lugar: casa
 
 es: Diez años después, una {!carta} lo cambió todo.
 objeto: envelope
-clip: envelope letter table | opening envelope letter | handwritten letter envelope
+clip: envelope letter table | opening envelope letter | handwritten letter envelope | envelope mail | envelope mailbox | envelope desk
 quien: nadie
 lugar: casa
 

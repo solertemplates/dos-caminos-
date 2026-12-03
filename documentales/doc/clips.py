@@ -38,17 +38,21 @@ CARAS = {"face", "portrait", "selfie", "headshot", "smile", "smiling", "eyes", "
          "beauty", "makeup", "laughing", "talking"}
 # Si no hay clip que encaje: plano neutro del lugar, sin manos.
 # (Propios de Dos Caminos: hogares familiares y cálidos, no los de done-not-perfect.)
-NEUTROS = {"casa": ["family home interior warm light", "dining room table family home", "house window curtains sunlight",
-                    "old house interior wooden", "living room family photos"],
-           "cocina": ["family kitchen stove pot", "kitchen table breakfast family", "rustic kitchen interior",
-                      "cooking pot steam kitchen"],
-           "ciudad": ["small town street sunset", "neighborhood street houses", "town square evening"],
-           "oficina": ["empty office night window", "office corridor evening"],
-           "tienda": ["small grocery store", "local market stalls"],
-           "aeropuerto": ["airport gate window plane", "airport arrivals hall", "plane window sunset"]}
+NEUTROS = {"casa": ["house window curtains sunlight", "old house interior wooden", "dining room interior",
+                    "window curtain wind", "bedroom window morning", "room interior sunlight", "candle table evening",
+                    "living room interior evening", "home interior", "house interior"],
+           "cocina": ["rustic kitchen interior", "cooking pot steam kitchen", "kitchen stove pot", "kitchen interior",
+                      "kitchen window morning"],
+           "ciudad": ["small town street sunset", "neighborhood street houses", "town square evening", "street evening",
+                      "city street"],
+           "oficina": ["empty office night window", "office corridor evening", "office interior"],
+           "tienda": ["small grocery store", "local market stalls", "store interior"],
+           "aeropuerto": ["airport gate window plane", "airport arrivals hall", "plane window sunset", "airport interior",
+                          "airplane sky clouds"]}
 # El plano neutro tiene que ser de verdad ese lugar (una de estas palabras) y no otra cosa.
-ANCLA = {"casa": {"interior", "living", "apartment", "bedroom", "sofa", "couch", "lamp"},
-         "cocina": {"kitchen"},
+ANCLA = {"casa": {"interior", "living", "apartment", "bedroom", "sofa", "couch", "lamp", "home", "house", "room",
+                  "window", "curtain", "dining", "candle"},
+         "cocina": {"kitchen", "stove", "cooking", "pot"},
          "ciudad": {"city", "skyline", "street", "urban", "downtown", "aerial"},
          "oficina": {"office", "desk", "workplace"},
          "tienda": {"store", "shop", "mall", "supermarket", "shopping"},
@@ -328,7 +332,7 @@ class Buscador:
                 vistos.add(c.clave)
         texto = next(iter(frase.texto.values()), "")
         voz = palabras_voz(texto)  # lo que nombra la voz, en inglés («madre» → mother)
-        consultas = list(frase.clip)
+        consultas = list(frase.clip) + ([frase.objeto] if frase.objeto else [])
         if len(voz) >= 2:  # búsquedas extra con las palabras concretas de la frase
             consultas += [" ".join(voz[:3]), " ".join(voz[:2])]
         for consulta in dict.fromkeys(consultas):
