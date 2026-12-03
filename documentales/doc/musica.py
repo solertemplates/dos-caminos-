@@ -120,5 +120,5 @@ def pieza(cruda: np.ndarray, dur: float, desde: float, golpe: bool, ultimo: bool
     if fe:
         x[:fe] *= np.linspace(0, 1, fe)[:, None]
     if fs:
-        x[-fs:] *= (np.linspace(1, 0, fs) ** 1.6)[:, None]  # se apaga poco a poco
+        x[-fs:] *= (np.linspace(1, 0, fs) ** 1.1)[:, None]  # se apaga poco a poco
     return x

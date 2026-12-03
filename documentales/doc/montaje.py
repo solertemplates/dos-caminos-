@@ -429,9 +429,11 @@ def mezcla(linea: Linea, discoteca: Discoteca, musicas_previas: dict, efectos: E
                 if f.efecto and f.efecto != "golpe":
                     poner(f.efecto, 0.15, 0.45)  # y el efecto que atrapa (latido, teléfono…)
             elif f.efecto:
-                poner(f.efecto, ini - 0.1, 0.3 if f.efecto in ("whoosh", "lluvia", "reloj") else 0.35, f.efecto == "whoosh")
+                # en un giro, el efecto suena en el silencio de antes (la música respira y la voz calla)
+                t0 = ini - 1.0 if f.giro and f.efecto not in ("whoosh",) else ini
+                poner(f.efecto, t0, 0.3 if f.efecto in ("whoosh", "lluvia", "reloj") else 0.35, f.efecto == "whoosh")
             elif f.giro:
-                poner("whoosh", ini, 0.22, acabar_en=True)  # giro: un whoosh suave que llega con la frase
+                poner("whoosh", ini, 0.24, acabar_en=True)  # giro: un whoosh suave que llega con la frase
     pista = musica * (ganancia * final_fade)[:, None] + (voz + sfx * final_fade)[:, None]
     pista = np.tanh(pista * 1.1) / np.tanh(1.1) * 0.78  # ≈ -14 LUFS, el nivel de YouTube
     return pista.astype(np.float32), list(dict.fromkeys(titulos))
