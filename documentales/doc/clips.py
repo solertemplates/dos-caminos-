@@ -100,6 +100,12 @@ OBJETOS_VOZ = {
 }
 
 
+PARECIDOS = [{"phone", "smartphone", "telephone", "mobile", "cellphone", "cell"},
+             {"money", "cash", "banknote", "dollar", "bank", "bill", "currency"},
+             {"letter", "envelope", "mail", "paper"}, {"mug", "cup", "coffee", "tea"},
+             {"laptop", "computer", "keyboard"}, {"suitcase", "luggage", "bag"}, {"bicycle", "bike"}]
+
+
 def objeto_de_la_voz(texto: str) -> str:
     """El primer objeto de OBJETOS_VOZ que nombra la frase («una carta» → envelope | letter paper…)."""
     for w in re.findall(r"[a-záéíóúñü]+", (texto or "").lower()):
@@ -290,7 +296,11 @@ class Buscador:
         if coinciden < hace_falta:
             return None  # no muestra lo que dice la voz: mejor un plano neutro del lugar
         genericas = len((todas - clave) & palabras_tags)
-        sobran = ({_singular(x) for x in LLAMATIVOS} & palabras_tags) - todas
+        permitidas = set(todas)
+        for grupo in PARECIDOS:  # «phone» también deja pasar «smartphone»; «money», «cash»…
+            if grupo & todas:
+                permitidas |= grupo
+        sobran = ({_singular(x) for x in LLAMATIVOS} & palabras_tags) - permitidas
         if sobran:
             return None  # sale algo que la voz no dice (un portátil, un perro...)
         return coinciden * 12 + genericas * 3 + len(pide) * 6 + np.log1p(c.popularidad) + min(c.duracion, 20) * 0.1

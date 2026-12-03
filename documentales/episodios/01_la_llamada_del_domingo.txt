@@ -71,6 +71,7 @@ quien: nadie
 lugar: aeropuerto
 
 es: Los dos lo prometieron. Los dos subieron al avión.
+grande: si
 clip: passengers boarding plane | airplane boarding stairs | plane window sunset
 quien: ambos
 lugar: aeropuerto
@@ -162,7 +163,7 @@ grande: si
 
 es: Ella guardó cada billete en un cajón… {!sin abrirlo nunca}.
 objeto: drawer
-clip: kitchen drawer opening | old kitchen drawer | rustic kitchen drawer
+clip: kitchen drawer opening | old kitchen drawer | rustic kitchen drawer | wooden drawer | drawer open | drawer
 quien: nadie
 lugar: cocina
 giro: si
@@ -190,7 +191,7 @@ grande: si
 
 es: Ese domingo, por primera vez en diez años, él marcó su número.
 objeto: phone
-clip: phone call home evening | man phone call window | dialing phone
+clip: phone call home evening | man phone call window | dialing phone | phone call | smartphone call | man phone
 quien: b
 lugar: casa
 efecto: telefono
@@ -202,6 +203,11 @@ quien: nadie
 lugar: casa
 giro: si
 musica: triste
+
+es: En la mesa de la cocina, junto al teléfono, seguía la cena servida para dos.
+clip: dinner table two plates | kitchen table dinner | table set dinner candle
+quien: nadie
+lugar: cocina
 
 es: Llama hoy a quien te espera. {+Mañana puede ser tarde}.
 clip: family hug home | mother hugging son | phone call home evening
