@@ -287,7 +287,7 @@
 10885  # búsqueda de done-not-perfect: dropping coins
 10947  # búsqueda de done-not-perfect: old car
 11067  # búsqueda de done-not-perfect: city night rain street
-11176  # búsqueda de done-not-perfect: school building
+11176  # usado en done-not-perfect
 11177  # búsqueda de done-not-perfect: school building
 11186  # búsqueda de done-not-perfect: home interior lamp evening
 11254  # búsqueda de done-not-perfect: nurse studying books
@@ -645,7 +645,7 @@
 39217  # búsqueda de done-not-perfect: spiral
 39220  # búsqueda de done-not-perfect: las vegas strip
 39802  # búsqueda de done-not-perfect: picture frame wall
-39836  # búsqueda de done-not-perfect: city street evening people walking
+39836  # usado en done-not-perfect
 39837  # búsqueda de done-not-perfect: man walking city street
 39839  # búsqueda de done-not-perfect: man walking city street
 39892  # búsqueda de done-not-perfect: notebook
@@ -1160,7 +1160,7 @@
 131551  # búsqueda de done-not-perfect: shaking hands
 131615  # búsqueda de done-not-perfect: hands
 131988  # búsqueda de done-not-perfect: apartment keys
-131989  # búsqueda de done-not-perfect: office desk
+131989  # usado en done-not-perfect
 131992  # búsqueda de done-not-perfect: pen
 131993  # usado en done-not-perfect
 132058  # búsqueda de done-not-perfect: man sitting in car night
