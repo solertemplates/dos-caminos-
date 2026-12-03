@@ -17,7 +17,7 @@ EJEMPLO = Path(__file__).resolve().parents[1] / "episodios" / "01_la_llamada_del
 def test_lee_el_guion():
     g = gu.cargar(EJEMPLO)
     assert g.id == "doc01" and g.modo == "prueba" and g.idiomas == ("es",)
-    assert [s.tipo for s in g.secciones] == ["gancho", "capitulo"]
+    assert [s.tipo for s in g.secciones] == ["gancho", "capitulo", "short"]
     f = g.frases()[2]
     assert f.objeto == "phone" and f.quien == "a" and ("domingo.", "verde") in f.palabras("es")
     assert any(f.voz == "mujer" for f in g.frases())
@@ -108,3 +108,24 @@ def test_si_la_voz_dice_carta_sale_una_carta(tmp_path, monkeypatch):
     assert b.puntuar(placa, "envelope", "nadie", 5, o) is None
     assert b.puntuar(velas, "envelope", "nadie", 5, o) is None
     assert b.puntuar(sobre, "envelope", "nadie", 5, o) is not None
+
+
+def test_shorts_y_planos_de_2_a_4_s():
+    from doc import montaje as mo
+
+    g = gu.cargar(Path(__file__).resolve().parent.parent / "episodios" / "01_la_llamada_del_domingo.txt")
+    assert all(s.tipo != "short" for s in g.largo().secciones)
+    sh = g.shorts()
+    assert len(sh) == 1 and sh[0].vertical and sh[0].id == "doc01_short1" and len(sh[0].frases()) >= 4
+    for span in (2.1, 3.9, 5.0, 7.3, 11.0):
+        assert all(1.9 <= d <= 4.0 + 1e-9 for d in mo.partir(span)) or span < 2
+    mo.poner_formato(True)
+    assert (mo.ANCHO, mo.ALTO) == (1080, 1920)
+    mo.poner_formato(False)
+    assert (mo.ANCHO, mo.ALTO) == (1920, 1080)
+
+
+def test_el_completo_termina_con_avance():
+    texto = "id: doc09\nmodo: completo\n\n== GANCHO\n\nes: Hola.\nclip: rain"
+    with pytest.raises(ErrorConfig):
+        gu.leer(texto)

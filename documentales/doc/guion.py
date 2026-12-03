@@ -51,7 +51,7 @@ from __future__ import annotations
 
 import difflib
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .comun import ErrorConfig, clave, normalizar
@@ -61,7 +61,7 @@ QUIEN = ("a", "b", "ambos", "nadie")
 VOCES = ("narrador", "mujer")
 LUGARES = ("casa", "cocina", "ciudad", "oficina", "tienda", "aeropuerto")
 MUSICAS = ("suspense", "intriga", "emotivo", "triste", "tension", "esperanza", "epico")
-CABECERA = {"id", "modo", "idiomas", "voz_narrador", "voz_mujer"} | {f"{c}_{i}" for c in ("titulo", "miniatura", "pregunta", "siguiente") for i in IDIOMAS}
+CABECERA = {"id", "modo", "idiomas", "voz_narrador", "voz_mujer", "formato"} | {f"{c}_{i}" for c in ("titulo", "miniatura", "pregunta", "siguiente") for i in IDIOMAS}
 CAMPOS_FRASE = set(IDIOMAS) | {"clip", "objeto", "pin", "quien", "voz", "lugar", "giro", "grande", "musica", "efecto"}
 COLOR_MARCA = {"+": "verde", "-": "rojo", "!": "amarillo"}
 _MARCA = re.compile(r"\{([+\-!])([^{}]+)\}")
@@ -108,7 +108,7 @@ class Frase:
 
 @dataclass
 class Seccion:
-    tipo: str  # gancho, capitulo, final, avance
+    tipo: str  # gancho, capitulo, final, avance, short
     numero: int = 0
     titulo: dict = field(default_factory=dict)  # idioma -> título del capítulo
     rotulo: str = ""  # «AÑO 1», «1998»… (debajo del título)
@@ -124,12 +124,36 @@ class Guion:
     cabecera: dict
     secciones: list[Seccion]
     archivo: str = ""
+    formato: str = "documental"  # documental (16:9, ~9 min) o short (9:16, 60 s)
 
     def frases(self):
         return [f for s in self.secciones for f in s.frases]
 
     def nombre(self, idioma: str) -> str:
         return f"{self.id}_prueba_{idioma}" if self.modo == "prueba" else f"{self.id}_{idioma}"
+
+    @property
+    def vertical(self) -> bool:
+        return self.formato == "short"
+
+    def largo(self) -> "Guion":
+        """El documental sin los bloques == SHORT."""
+        return replace(self, secciones=[s for s in self.secciones if s.tipo != "short"])
+
+    def shorts(self) -> list["Guion"]:
+        """Un guion vertical de 60 s por cada bloque == SHORT n (cada uno es una historia completa)."""
+        out = []
+        for s in self.secciones:
+            if s.tipo != "short":
+                continue
+            cab = dict(self.cabecera)
+            for i in IDIOMAS:
+                if s.titulo.get(i):
+                    cab[f"titulo_{i}"] = s.titulo[i]
+                    cab[f"miniatura_{i}"] = s.titulo[i].upper()
+            gancho = replace(s, tipo="short")
+            out.append(replace(self, id=f"{self.id}_short{s.numero}", cabecera=cab, secciones=[gancho], formato="short"))
+        return out
 
 
 def leer(texto: str, ruta: Path | str = "") -> Guion:
@@ -156,6 +180,10 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
                     secciones.append(Seccion("final", musica="esperanza"))
                 elif cabeza in ("avance", "proximo_episodio", "proximo"):
                     secciones.append(Seccion("avance", musica="intriga"))
+                elif cabeza.startswith("short"):
+                    n = re.findall(r"\d+", partes[0]) or ["1"]
+                    tit = [t.strip() for t in (partes[1] if len(partes) > 1 else "").split("/")]
+                    secciones.append(Seccion("short", int(n[0]), {"es": tit[0], "en": tit[-1]}, musica="suspense"))
                 elif cabeza.startswith("capitulo"):
                     n = re.findall(r"\d+", partes[0])
                     if len(partes) < 2 or not n:
@@ -165,7 +193,7 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
                     titulos = {"es": tit[0], "en": tit[1] if len(tit) > 1 else tit[0]}
                     secciones.append(Seccion("capitulo", int(n[0]), titulos, rotulo=partes[2] if len(partes) > 2 else ""))
                 else:
-                    errores.append(f"Sección desconocida \"{linea}\". Usa == GANCHO, == CAPITULO n | ..., == FINAL o == AVANCE.")
+                    errores.append(f"Sección desconocida \"{linea}\". Usa == GANCHO, == CAPITULO n | ..., == FINAL, == AVANCE o == SHORT n | título.")
                 continue
             if ":" not in linea:
                 errores.append(f"La línea \"{linea[:50]}\" no tiene \"campo: valor\".")
@@ -231,11 +259,20 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
     modo = cab.get("modo", "prueba")
     if modo not in ("prueba", "completo"):
         errores.append("'modo' debe ser prueba o completo.")
+    formato = clave(cab.get("formato", "documental"))
+    if formato not in ("documental", "short"):
+        errores.append("'formato' debe ser documental o short.")
     if not any(s.tipo == "gancho" for s in secciones):
         errores.append("Falta la sección == GANCHO.")
+    for s in secciones:
+        if s.tipo == "short" and len(s.frases) < 4:
+            errores.append(f"El == SHORT {s.numero} necesita una historia completa: gancho, desarrollo, giro y final (4 frases o más).")
+    normales = [s for s in secciones if s.tipo != "short"]
+    if modo == "completo" and formato == "documental" and (not normales or normales[-1].tipo != "avance"):
+        errores.append("El documental completo tiene que terminar con == AVANCE (el avance del próximo episodio).")
     if errores:
         raise ErrorConfig(errores, str(ruta))
-    return Guion(ident, modo, idiomas, cab, secciones, str(ruta))
+    return Guion(ident, modo, idiomas, cab, secciones, str(ruta), formato)
 
 
 def cargar(ruta) -> Guion:

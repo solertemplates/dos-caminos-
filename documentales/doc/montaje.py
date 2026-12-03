@@ -36,7 +36,19 @@ ANCHO, ALTO, FPS = 1920, 1080, 30
 MARGEN = 1.10  # el clip se decodifica un 10 % más grande para poder moverse sin bordes
 PAUSA_CAPITULO = 2.6  # silencio de voz (solo música) para el título del capítulo
 DUR_PRUEBA = 60.0
-FRANJA = 40  # franjas de cine arriba y abajo (px)
+# Sin franjas negras: cada clip se amplía y se recorta para llenar TODO el cuadro (nunca se rellena con negro).
+MAX_PLANO = 4.0  # se cambia de plano cada 2-4 s (nada de tiempos muertos)
+
+
+def poner_formato(vertical: bool):
+    """1920x1080 (documental) o 1080x1920 (Short vertical). Cambia el tamaño, los subtítulos y su altura."""
+    global ANCHO, ALTO, MAX_LETRAS, Y_SUB, TAM_SUB
+    if vertical:
+        ANCHO, ALTO, MAX_LETRAS, TAM_SUB = 1080, 1920, 20, 72
+        Y_SUB = 1400  # fija, por encima de los botones de YouTube Shorts
+    else:
+        ANCHO, ALTO, MAX_LETRAS, TAM_SUB = 1920, 1080, 34, 76
+        Y_SUB = ALTO - 96
 COLORES_ASS = {"verde": "&H6EFF3C&", "rojo": "&H3C28FF&", "amarillo": "&H00D6FF&"}
 TEXTOS = {
     "en": {"capitulo": "CHAPTER", "anio": "YEAR", "sigue": "To be continued…", "avance": "NEXT EPISODE"},
@@ -119,9 +131,8 @@ class Linea:
 
 
 def partir(span: float) -> list[float]:
-    n = max(1, math.ceil(span / 5.0))
-    if span / n < 2.5 and n > 1 and span / (n - 1) <= 5.0:
-        n -= 1
+    """Planos de 2 a 4 s (cambio de plano cada 2-4 s)."""
+    n = max(1, math.ceil(span / MAX_PLANO - 1e-9))
     return [span / n] * n
 
 
@@ -266,7 +277,8 @@ def _limpiar(w: str) -> str:
 
 
 MAX_LETRAS = 34  # una sola línea: si la frase es más larga, se parte en trozos (siempre en el mismo sitio)
-Y_SUB = ALTO - FRANJA - 62  # altura fija de los subtítulos en TODO el vídeo
+Y_SUB = ALTO - 96  # altura fija de los subtítulos en TODO el vídeo
+TAM_SUB = 76
 
 
 def lineas_sub(palabras) -> list[list[int]]:
@@ -316,7 +328,7 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Sub,{fuente},76,&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,1,0,1,4.5,2,2,120,120,{FRANJA + 70},1
+Style: Sub,{fuente},{TAM_SUB},&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,1,0,1,4.5,2,2,60,60,100,1
 Style: Grande,{fuente},84,&H00FFFFFF,&H00FFFFFF,&H00101010,&H96000000,-1,0,0,0,100,100,2,0,1,5,3,5,160,160,0,1
 Style: Capitulo,{fuente_fina or fuente},34,&H00C8C8C8,&H00C8C8C8,&H00000000,&H00000000,0,0,0,0,100,100,14,0,1,0,0,5,100,100,0,1
 Style: Titulo,{fuente_fina or fuente},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,10,0,1,0,1.5,5,100,100,0,1
@@ -467,7 +479,8 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
     """Hace el vídeo en cada idioma del guion. Devuelve {idioma: {mp4, miniatura, linea, musica, avisos, voces}}."""
     carpeta.mkdir(parents=True, exist_ok=True)
     avisos: list[str] = []
-    hasta = DUR_PRUEBA if g.modo == "prueba" else None
+    poner_formato(g.vertical)  # documental 16:9 o Short 9:16
+    hasta = DUR_PRUEBA if (g.modo == "prueba" or g.vertical) else None  # la prueba y los Shorts: 60 s exactos
     lineas, informes_voz = {}, {}
     for i in g.idiomas:
         # narrador: el que el guion diga o el más natural y ágil de los candidatos (se comparan con el mismo texto)
@@ -485,6 +498,21 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         print(f"🎙 {i}:\n{informe}")
         informes_voz[i] = informe
         lineas[i] = linea_de_tiempo(g, i, narradores, hasta)
+        if g.vertical and len(lineas[i].frases) < len(g.frases()):  # un Short es una historia COMPLETA
+            from .comun import ErrorConfig
+
+            sobran = len(g.frases()) - len(lineas[i].frases)
+            raise ErrorConfig([f"El Short {g.id} no cabe en 60 s: se quedarían fuera las {sobran} últimas frases. "
+                               "Acorta o quita alguna frase (el final no se puede cortar)."], g.archivo)
+        # Que nadie deje de verlo: un enganche nuevo (giro, cambio de música, frase grande o capítulo) cada 15-20 s.
+        ln = lineas[i]
+        enganches = sorted({0.0} | {t for t, _, _ in ln.secciones} | set(ln.giros or [])
+                           | {ini for f, _, ini in ln.frases if f.grande})
+        enganches.append(ln.duracion)
+        for a_, b_ in zip(enganches, enganches[1:]):
+            if b_ - a_ > 20.5 and ln.duracion - a_ > 20.5:
+                avisos.append(f"[{i}] De {a_:.0f} s a {b_:.0f} s no hay ningún enganche (giro, cambio de música o frase "
+                              "de intriga): añade «giro: si» o «grande: si» a una frase de en medio.")
         for nar in narradores.values():
             avisos += [f"[{i}] {a}" for a in nar.avisos]
     # Clips: los mismos en los dos idiomas (hacen falta tantos como el idioma que más trozos tenga).
@@ -545,8 +573,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
         kbps = int(min(6000, 86e6 * 8 / ln.duracion / 1000 - 200))  # siempre por debajo de ~90 MB
         # viñeta MUY suave (ángulo pequeño) y el mismo filtro en todo el vídeo
         filtros = (f"tpad=stop_mode=clone:stop_duration=1,trim=duration={ln.duracion:.3f},setpts=PTS-STARTPTS,vignette=angle=PI/9:mode=forward,"
-                   f"noise=alls=5:allf=t,drawbox=x=0:y=0:w=iw:h={FRANJA}:color=black:t=fill,"
-                   f"drawbox=x=0:y=ih-{FRANJA}:w=iw:h={FRANJA}:color=black:t=fill,"
+                   f"noise=alls=5:allf=t,"
                    f"ass={ass}:fontsdir={Path(archivo_fuente).parent},format=yuv420p")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(base), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
                         "-vf", filtros, "-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-tune", "film",
@@ -556,7 +583,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
                         "-t", f"{ln.duracion:.3f}", "-movflags", "+faststart", str(mp4)], check=True)
         mini = carpeta / f"{g.nombre(idioma)}_miniatura.png"
         miniatura(base, mini, g.cabecera.get(f"miniatura_{idioma}", g.cabecera.get(f"titulo_{idioma}", "")),
-                  archivo_fuente)  # del plano limpio, sin subtítulos
+                  archivo_fuente, vertical=g.vertical)  # del plano limpio, sin subtítulos
         salida[idioma] = {"mp4": mp4, "miniatura": mini, "linea": ln, "musica": titulos_musica, "voces": informes_voz.get(idioma, ""),
                           "efectos": efectos.creditos}
         print(f"✔ {mp4.name}: {ln.duracion:.1f} s, {mp4.stat().st_size / 1e6:.1f} MB")
@@ -566,26 +593,27 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
     return salida
 
 
-def miniatura(mp4: Path, destino: Path, texto: str, archivo_fuente: str, seg: float = 4.0):
-    """1280x720: un fotograma real del gancho y el texto grande, en dos líneas."""
+def miniatura(mp4: Path, destino: Path, texto: str, archivo_fuente: str, seg: float = 4.0, vertical: bool = False):
+    """1280x720 (1080x1920 en los Shorts): un fotograma real del gancho y el texto grande, en dos líneas."""
+    W, H = (1080, 1920) if vertical else (1280, 720)
     r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{seg}", "-i", str(mp4), "-frames:v", "1", "-vf",
-                        "scale=1280:720", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True)
-    img = Image.fromarray(np.frombuffer(r.stdout, np.uint8).reshape(720, 1280, 3)).convert("RGBA")
+                        f"scale={W}:{H}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True)
+    img = Image.fromarray(np.frombuffer(r.stdout, np.uint8).reshape(H, W, 3)).convert("RGBA")
     capa = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(capa)
-    d.rectangle((0, 0, 1280, 720), fill=(0, 0, 0, 70))
+    d.rectangle((0, 0, W, H), fill=(0, 0, 0, 70))
     palabras = texto.upper().split()
     mitad = max(1, len(palabras) // 2)
     lineas = [" ".join(palabras[:mitad]), " ".join(palabras[mitad:])] if len(palabras) > 2 else [texto.upper()]
     tam = 120
     f = ImageFont.truetype(archivo_fuente, tam)
-    while max(d.textlength(x, font=f) for x in lineas) > 1180 and tam > 50:
+    while max(d.textlength(x, font=f) for x in lineas) > W - 100 and tam > 50:
         tam -= 4
         f = ImageFont.truetype(archivo_fuente, tam)
-    y = 360 - len(lineas) * tam * 0.58
+    y = H / 2 - len(lineas) * tam * 0.58
     colores = [(255, 255, 255), (255, 214, 0)]
     for k, x in enumerate(lineas):
         w = d.textlength(x, font=f)
-        d.text(((1280 - w) / 2, y), x, font=f, fill=colores[k % 2] + (255,), stroke_width=7, stroke_fill=(0, 0, 0, 255))
+        d.text(((W - w) / 2, y), x, font=f, fill=colores[k % 2] + (255,), stroke_width=7, stroke_fill=(0, 0, 0, 255))
         y += tam * 1.12
     Image.alpha_composite(img, capa).convert("RGB").save(destino)

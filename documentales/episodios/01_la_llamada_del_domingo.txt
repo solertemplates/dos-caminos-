@@ -33,6 +33,7 @@ objeto: money
 clip: money transfer phone | sending money bank | cash counting table
 quien: b
 lugar: casa
+grande: si
 
 es: Diez años después, una {!carta} lo cambió todo.
 objeto: envelope | letter paper | handwritten letter | letter mail
@@ -85,6 +86,7 @@ es: El otro estaba {!demasiado cansado}. "La semana que viene", pensó.
 clip: tired man sofa evening | man asleep sofa television | sofa evening lamp tired
 quien: b
 lugar: casa
+grande: si
 
 es: Y la semana que viene… {-nunca llegó}.
 musica: tension
@@ -123,6 +125,86 @@ giro: si
 es: Diez años después, la {!carta} llegó por fin. Y uno de los dos hermanos no estaba preparado para leerla.
 objeto: envelope | letter paper | handwritten letter | letter mail
 clip: envelope mailbox | envelope letter table | opening envelope letter | envelope mail
+quien: nadie
+lugar: casa
+grande: si
+
+# ------------------------------------------------------------------ SHORTS VERTICALES (9:16, 60 s)
+# Cada == SHORT es una historia COMPLETA que se entiende sola (sin haber visto el documental):
+# gancho tremendo, desarrollo, giro y un final que cierra y emociona.
+
+== SHORT 1 | La llamada que nunca llegó
+musica: suspense
+
+es: Durante diez años, una madre esperó una llamada que {-nunca llegó}.
+clip: elderly woman waiting window | rain window home evening | empty chair window home
+quien: nadie
+lugar: casa
+efecto: latido
+
+es: Sus dos hijos se fueron a otro país el mismo día, en el mismo avión.
+clip: airplane takeoff sunset | airport departures family goodbye | plane window sunset
+quien: ambos
+lugar: aeropuerto
+
+es: Uno la llamaba {+cada domingo}, a las ocho en punto.
+objeto: phone
+clip: son calling mother phone | phone call home evening | video call mother smartphone
+quien: a
+lugar: casa
+
+es: El otro le mandaba dinero. Mucho dinero. Pero {-nunca llamaba}.
+objeto: money
+clip: counting cash table | money envelope cash | sending money bank
+quien: b
+lugar: casa
+grande: si
+
+es: Ella guardó cada billete en un cajón… {!sin abrirlo nunca}.
+objeto: drawer
+clip: kitchen drawer opening | old kitchen drawer | rustic kitchen drawer
+quien: nadie
+lugar: cocina
+giro: si
+musica: triste
+
+es: Diez años después, el hijo del dinero volvió a casa y abrió el cajón.
+clip: man opening door home | front door house | kitchen drawer opening
+quien: b
+lugar: casa
+
+es: Encima de los billetes había una {!carta}.
+objeto: envelope | letter paper | handwritten letter | letter mail
+clip: envelope letter table | handwritten letter envelope | opening envelope letter
+quien: nadie
+lugar: casa
+efecto: puerta
+
+es: "Hijo, no quería tu dinero. Solo quería oír tu voz."
+voz: mujer
+clip: rain window home evening | empty chair window home | window curtain wind
+quien: nadie
+lugar: casa
+giro: si
+grande: si
+
+es: Ese domingo, por primera vez en diez años, él marcó su número.
+objeto: phone
+clip: phone call home evening | man phone call window | dialing phone
+quien: b
+lugar: casa
+efecto: telefono
+musica: tension
+
+es: Pero ya {-nadie contestó}.
+clip: empty chair window home | empty room window light | rain window home evening
+quien: nadie
+lugar: casa
+giro: si
+musica: triste
+
+es: Llama hoy a quien te espera. {+Mañana puede ser tarde}.
+clip: family hug home | mother hugging son | phone call home evening
 quien: nadie
 lugar: casa
 grande: si

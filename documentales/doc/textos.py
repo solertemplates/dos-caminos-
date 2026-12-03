@@ -32,7 +32,7 @@ def generar(g, idioma: str, linea, musicas: list[str], efectos: list[str] | None
     pregunta = g.cabecera.get(f"pregunta_{idioma}")
     if pregunta:
         lineas += [f"{ETIQ[idioma]['sigue']} {pregunta}", ""]
-    lineas += [HASHTAGS[idioma], ""]
+    lineas += [HASHTAGS[idioma] + (" #Shorts" if getattr(g, "vertical", False) else ""), ""]
     if musicas:
         lineas += [ETIQ[idioma]["musica"], *[credito(m) for m in musicas], ""]
     if efectos:

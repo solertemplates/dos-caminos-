@@ -7,6 +7,53 @@ distintas y finales distintos (pareja, madre e hijo, familia, emigración).
 Es una parte **aparte** del repositorio: no toca la app de Shorts ni GitHub Pages.
 El código está copiado y adaptado de [solertemplates/done-not-perfect](https://github.com/solertemplates/done-not-perfect) (`dnp/doc`).
 
+## REGLAS FIJAS
+
+Estas reglas se cumplen SIEMPRE, en el documental y en los Shorts. El programa comprueba las que puede y, si
+algo falla, lo dice en «Avisos» o no publica el vídeo.
+
+### 1. Sin franjas negras
+- Cada clip de Pixabay se **amplía y se recorta para llenar TODO el cuadro**: 1920x1080 en el documental y
+  1080x1920 en los Shorts. **Nunca** se rellena con negro, ni hay franjas de cine.
+- Antes de publicar se comprueba un fotograma por segundo: si un borde sale negro y el centro no, el vídeo **no
+  pasa** («Sin franjas negras»).
+
+### 2. Que nadie deje de verlo hasta el final
+- **Una pregunta al principio** (la primera frase del gancho y `pregunta_es:`) que **no se responde hasta el
+  final**.
+- **Cada 15–20 s, un enganche nuevo**: una frase de intriga («pero lo peor aún no había pasado…»), un giro
+  (`giro: si`), un cambio de música (`musica:`) o una frase grande (`grande: si`). Si pasan más de 20 s sin
+  ninguno, sale un aviso con los segundos exactos.
+- **Cambio de plano cada 2–4 s**, sin tiempos muertos (el programa parte cada frase en planos de 4 s como mucho,
+  cada uno con un clip distinto).
+- **El final paga lo prometido y golpea al corazón** (responde la pregunta del principio). El documental completo
+  **termina siempre con == AVANCE** (el avance del próximo episodio); si no, el guion da error.
+
+### 3. Gancho tremendo (primeros 3 s, en el documental y en cada Short)
+Todo a la vez: una frase que impacta (pregunta o afirmación) y deja intriga; el plano más fuerte y emotivo con
+zoom lento hacia dentro; la música entra de golpe; un golpe grave y el efecto de sonido que pida la frase
+(`efecto: latido`, `golpe`, `whoosh`, `puerta`, `telefono`, `reloj`, `lluvia`).
+
+### 4. Voz, música y subtítulos (iguales en el documental y en los Shorts)
+- Voz natural: **+5 % como mucho**, pausas reales entre frases y antes de cada giro.
+- Música que acompaña lo que pasa (triste, tensa, esperanzadora…), siempre suave y por debajo de la voz; solo
+  cambia en los giros, entrando y saliendo poco a poco.
+- Subtítulos: **una sola línea centrada, fija abajo, a la misma altura en todo el vídeo**; si la frase es
+  larga, se parte en trozos sin mover la posición.
+- Lo que dice la voz **se ve tal cual** («carta» → una carta o un sobre).
+
+### 5. Shorts verticales de 60 s (de los documentales, con vídeos reales de Pixabay)
+No son los Shorts de muñequitos de la app: son vídeos reales, como el documental.
+- **1080x1920 (9:16), 60 s exactos.** De cada documental salen **3 Shorts** automáticamente: uno por cada
+  bloque `== SHORT n | título` del guion (si faltan, sale un aviso). En `modo: prueba` se hace solo el primero.
+- **Cada Short es una historia COMPLETA**: gancho tremendo en el primer segundo (frase que impacta, plano
+  fuerte, golpe de música y efecto de sonido), desarrollo, giro y un final que cierra y emociona.
+  **Nunca se corta a mitad de frase**: si el Short no cabe en 60 s, da error y hay que acortarlo.
+- La voz del Short se **escribe para que se entienda sola**, sin haber visto el documental (por eso cada bloque
+  `== SHORT` lleva sus propias frases).
+- **Short suelto**: un guion con `formato: short` en la cabecera es un solo Short vertical de 60 s.
+- Mismas reglas de voz, música, subtítulos fijos, efectos y clips que el documental.
+
 ## Hacer un documental desde el iPhone
 
 1. En github.com (Safari), entra en el repositorio → carpeta `documentales/episodios/`.
@@ -27,7 +74,7 @@ También se puede lanzar a mano: **Actions → Documentales largos → Run workf
 ## Cómo se hace
 
 - **Imagen:** vídeos reales de Pixabay (secret `PIXABAY_API_KEY`), etalonados igual en todo el vídeo, viñeta
-  muy suave y franjas finas de cine. Cada objeto que nombra la voz se ve **tal cual** (`objeto: red mug` → una
+  muy suave y **sin franjas negras** (cada clip llena todo el cuadro). Cada objeto que nombra la voz se ve **tal cual** (`objeto: red mug` → una
   taza roja). Si no hay clip exacto, un plano neutro del lugar, nunca otro objeto. Con `pin:` se fija un clip.
   Los personajes se reconocen por lo que hacen y por su objeto, nunca por su cara, su género ni su físico
   (se descartan los clips con caras de cerca).
@@ -95,8 +142,16 @@ clip: airport waiting area
 giro: si                           # aquí hay un giro: cambia la música
 grande: si                         # además, el texto grande en pantalla
 
-== AVANCE                          # final con el avance del próximo episodio
+== AVANCE                          # final con el avance del próximo episodio (obligatorio en el completo)
+...
+
+== SHORT 1 | La llamada que nunca llegó   # Short vertical de 60 s: historia completa que se entiende sola
+es: Durante diez años, una madre esperó una llamada que {-nunca llegó}.
+efecto: latido
 ...
 ```
+
+Un **Short suelto**: pon `formato: short` en la cabecera y escribe el guion normal (== GANCHO y frases); sale
+un solo vídeo vertical de 60 s.
 
 Si algo está mal, la publicación lo explica en «Avisos» (y en Actions sale el motivo).
