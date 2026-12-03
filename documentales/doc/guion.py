@@ -29,8 +29,9 @@ Cada frase lleva:
 * es (y en, si el vídeo también va en inglés): lo que dice la voz. Palabras clave en color:
   {+libre} verde (logros, hábitos buenos), {-deuda} rojo (deudas, hábitos malos), {!riesgo} amarillo (riesgos).
 * clip: palabras EN INGLÉS para buscar el vídeo de lo que se VE (alternativas separadas por |).
-* objeto (opcional): el objeto que nombra la voz, en inglés y tal cual («red mug», «phone»). El clip TIENE que
-  enseñarlo; si no hay ninguno que lo enseñe, sale un plano neutro del lugar (nunca otro objeto).
+* objeto (opcional): el objeto que nombra la voz, en inglés y tal cual («red mug», «phone»; alternativas con |:
+  «envelope | letter paper»). El clip TIENE que enseñarlo. Si no se pone, se saca de la voz: «carta» → un sobre
+  o una carta de papel, «teléfono» → un teléfono, «dinero» → dinero… (nunca otro objeto en su lugar).
 * pin (opcional): id(s) de Pixabay fijos para esa frase.
 * quien: a, b, ambos o nadie. Los personajes se reconocen por lo que hacen y por su objeto, nunca por su físico.
 * voz (opcional): narrador (por defecto) o mujer (voz femenina: los personajes y los momentos clave).
@@ -218,8 +219,9 @@ def leer(texto: str, ruta: Path | str = "") -> Guion:
         pins = [int(x) for x in re.findall(r"\d+", campos.get("pin", ""))]
         objeto = campos.get("objeto", "").strip()
         clips = [c.strip() for c in campos.get("clip", "").split("|") if c.strip()]
-        if objeto and not any(objeto.lower() in c.lower() for c in clips):
-            clips.insert(0, objeto)  # se busca también el objeto tal cual
+        for o in reversed([o.strip() for o in objeto.split("|") if o.strip()]):
+            if not any(o.lower() in c.lower() for c in clips):
+                clips.insert(0, o)  # se busca también el objeto tal cual
         sec.frases.append(Frase({i: campos.get(i, "") for i in IDIOMAS if campos.get(i)}, clips, quien, voz, lugar, objeto,
                                 pins, clave(campos.get("giro", "no")) in SI, clave(campos.get("grande", "no")) in SI,
                                 len(secciones) - 1, musica_frase, efecto or ""))

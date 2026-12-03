@@ -32,9 +32,9 @@ También se puede lanzar a mano: **Actions → Documentales largos → Run workf
   Los personajes se reconocen por lo que hacen y por su objeto, nunca por su cara, su género ni su físico
   (se descartan los clips con caras de cerca).
 - **Aspecto propio, distinto de done-not-perfect:**
-  - **Clips prohibidos:** nunca se usa un clip de done-not-perfect. La lista está en `clips_prohibidos.txt`
-    (los clips que usó de verdad y los primeros resultados de cada búsqueda que hace). El workflow la
-    actualiza sola antes de cada vídeo; también se pueden añadir ids a mano.
+  - **Clips prohibidos:** solo los 57 clips que done-not-perfect usó de verdad (`clips_prohibidos.txt`; el
+    workflow la actualiza sola y se pueden añadir ids a mano). Un clip parecido sí se puede usar: sale distinto
+    porque se toma otro momento del vídeo, con otro recorte, otro encuadre y otro color.
   - **Ningún clip se repite** dentro del mismo vídeo (se comprueba antes de montarlo).
   - **Búsquedas concretas:** además de `clip:`, se busca con las palabras de la frase de la voz traducidas
     («madre», «aeropuerto», «cocina», «carta»… → mother, airport, kitchen, letter) y se prefieren los clips

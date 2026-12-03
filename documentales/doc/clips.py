@@ -87,6 +87,27 @@ TRADUCE = {
 }
 
 
+# Objetos que, si la voz los nombra, TIENEN que verse tal cual (aunque el guion no ponga «objeto:»).
+# Alternativas con «|»: basta con una (todas sus palabras en las etiquetas del clip).
+OBJETOS_VOZ = {
+    "carta": "envelope | letter paper | letter mail | handwritten letter | letter writing",
+    "cartas": "envelope | letter paper | letter mail | handwritten letter | letter writing",
+    "sobre": "envelope", "teléfono": "phone | smartphone | telephone", "móvil": "phone | smartphone",
+    "dinero": "money | cash | banknote", "billetes": "money | cash | banknote", "maleta": "suitcase | luggage",
+    "maletas": "suitcase | luggage", "anillo": "ring", "regalo": "gift", "taza": "mug | cup", "reloj": "clock",
+    "calendario": "calendar", "foto": "photo | photograph", "fotos": "photo | photograph", "vela": "candle",
+    "velas": "candle", "llaves": "key", "avión": "airplane | plane | aircraft", "cajón": "drawer",
+}
+
+
+def objeto_de_la_voz(texto: str) -> str:
+    """El primer objeto de OBJETOS_VOZ que nombra la frase («una carta» → envelope | letter paper…)."""
+    for w in re.findall(r"[a-záéíóúñü]+", (texto or "").lower()):
+        if w in OBJETOS_VOZ:
+            return OBJETOS_VOZ[w]
+    return ""
+
+
 def palabras_voz(texto: str) -> list[str]:
     """Las palabras concretas (en inglés) que nombra la frase de la voz, en orden y sin repetir."""
     out = []
@@ -256,9 +277,12 @@ class Buscador:
             return None
         palabras_tags = _palabras(etiquetas)
         # el objeto que nombra la voz, TAL CUAL (todas sus palabras: «red mug» = rojo y taza)
-        pide = _palabras(objeto) - VACIAS if objeto else set()
-        if pide and not pide <= palabras_tags:
+        # (puede haber alternativas: «envelope | letter paper» = un sobre, o una carta de papel)
+        alternativas = [_palabras(o) - VACIAS for o in (objeto or "").split("|") if o.strip()]
+        pide = next((a for a in alternativas if a <= palabras_tags), None)
+        if alternativas and pide is None:
             return None
+        pide = pide or set()
         todas = (_palabras(consulta) | pide) - VACIAS
         clave = todas - {_singular(g) for g in GENERICOS}  # lo importante: objetos, acciones, lugares
         coinciden = len(clave & palabras_tags)
@@ -332,7 +356,8 @@ class Buscador:
                 vistos.add(c.clave)
         texto = next(iter(frase.texto.values()), "")
         voz = palabras_voz(texto)  # lo que nombra la voz, en inglés («madre» → mother)
-        consultas = list(frase.clip) + ([frase.objeto] if frase.objeto else [])
+        objeto = frase.objeto or objeto_de_la_voz(texto)  # lo que nombra la voz se ve TAL CUAL
+        consultas = list(frase.clip) + [o.strip() for o in objeto.split("|") if o.strip()]
         if len(voz) >= 2:  # búsquedas extra con las palabras concretas de la frase
             consultas += [" ".join(voz[:3]), " ".join(voz[:2])]
         for consulta in dict.fromkeys(consultas):
@@ -340,7 +365,7 @@ class Buscador:
                 if c.clave in vistos or self.prohibido(c):
                     continue
                 vistos.add(c.clave)
-                p = self.puntuar(c, consulta, frase.quien, largo, frase.objeto)
+                p = self.puntuar(c, consulta, frase.quien, largo, objeto)
                 if p is not None:
                     # cuantas más cosas de las que dice la voz se ven en el clip, mejor
                     p += 5 * len({_singular(v) for v in voz} & _palabras(" ".join(c.etiquetas)))
@@ -362,6 +387,9 @@ class Buscador:
                 continue
             self.usados.add(c.clave)
             elegidos.append((c, ruta))
+        if objeto and len(elegidos) < len(segundos):
+            self.avisos.append(f"«{texto[:50]}»: no hay clip con «{objeto}» fuera de los prohibidos; sale un plano "
+                               "neutro. Fija uno con «pin:».")
         # Lo que falte: plano neutro del lugar (sin manos ni objetos llamativos), nunca otro objeto.
         for consulta in NEUTROS[frase.lugar]:
             if len(elegidos) == len(segundos):

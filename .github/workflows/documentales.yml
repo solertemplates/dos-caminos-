@@ -77,7 +77,7 @@ jobs:
 
       - name: Lista de clips prohibidos (los de done-not-perfect)
         run: |
-          # done-not-perfect es público: se lee su código, sus guiones y el registro de clips de sus vídeos
+          # done-not-perfect es público: se lee el registro de los clips que usó de verdad (rama previews-largo)
           git clone -q --depth 1 https://github.com/solertemplates/done-not-perfect /tmp/dnp
           mkdir -p /tmp/dnp_clips
           if git -C /tmp/dnp fetch -q --depth 1 origin previews-largo; then
@@ -85,7 +85,7 @@ jobs:
               git -C /tmp/dnp show "FETCH_HEAD:$f" > "/tmp/dnp_clips/$f"
             done
           fi
-          python -m doc.prohibidos --dnp /tmp/dnp --clips-json /tmp/dnp_clips
+          python -m doc.prohibidos --clips-json /tmp/dnp_clips  # solo los que usó de verdad
           # se guarda en el repositorio para que se vea y no haya que rehacerla
           cd ..
           if ! git diff --quiet -- documentales/clips_prohibidos.txt; then

@@ -521,7 +521,7 @@ def renderizar(g: Guion, carpeta: Path, cache: Path, procesos: int | None = None
             c, ruta = clips[min(tr.n, len(clips) - 1)]
             info = sondear(ruta)
             libre = max(0.0, info["duracion"] - tr.dur - 0.6)
-            desde = 0.3 + libre * 0.35
+            desde = 0.3 + libre * 0.65  # otro momento del clip (no el mismo trozo que se suele usar)
             n = int(round((tr.inicio + tr.dur) * FPS)) - int(round(tr.inicio * FPS))  # suma exacta de fotogramas
             trabajos.append((str(ruta), desde, tr.dur, tmp / f"t{k:04d}.mp4", hash((g.id, k)) & 0xFFFF, n, k == 0))
             registro.append({"idioma": idioma, "inicio": round(tr.inicio, 2), "dur": round(tr.dur, 2),

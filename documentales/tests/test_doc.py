@@ -96,3 +96,15 @@ def test_clips_prohibidos_y_palabras_de_la_voz(tmp_path, monkeypatch):
     assert b.prohibido(Candidato("pixabay", 123, "u", 1920, 1080, 10))
     assert not b.prohibido(Candidato("pixabay", 999, "u", 1920, 1080, 10))
     assert palabras_voz("Uno llamó a su madre cada domingo desde el aeropuerto") == ["call", "mother", "sunday", "airport"]
+
+
+def test_si_la_voz_dice_carta_sale_una_carta(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIXABAY_API_KEY", "12345678-0123456789abcdef0123456789")
+    b = cl.Buscador(tmp_path, prohibidos=set())
+    o = cl.objeto_de_la_voz("Diez años después, una carta lo cambió todo.")
+    placa = cl.Candidato("pixabay", 1, "u", 1920, 1080, 15, {"plaque", "letters", "history"}, 100)
+    sobre = cl.Candidato("pixabay", 2, "u", 1920, 1080, 15, {"envelope", "mail", "table"}, 100)
+    velas = cl.Candidato("pixabay", 3, "u", 1920, 1080, 15, {"candle", "table", "home"}, 100)
+    assert b.puntuar(placa, "envelope", "nadie", 5, o) is None
+    assert b.puntuar(velas, "envelope", "nadie", 5, o) is None
+    assert b.puntuar(sobre, "envelope", "nadie", 5, o) is not None

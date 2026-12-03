@@ -35,7 +35,7 @@ quien: b
 lugar: casa
 
 es: Diez años después, una {!carta} lo cambió todo.
-objeto: envelope
+objeto: envelope | letter paper | handwritten letter | letter mail
 clip: envelope letter table | opening envelope letter | handwritten letter envelope | envelope mail | envelope mailbox | envelope desk
 quien: nadie
 lugar: casa
@@ -121,7 +121,7 @@ lugar: casa
 giro: si
 
 es: Diez años después, la {!carta} llegó por fin. Y uno de los dos hermanos no estaba preparado para leerla.
-objeto: envelope
+objeto: envelope | letter paper | handwritten letter | letter mail
 clip: envelope mailbox | envelope letter table | opening envelope letter | envelope mail
 quien: nadie
 lugar: casa
