@@ -88,9 +88,9 @@ class Efectos:
                     continue
                 # fuera las grabaciones de alguien DICIENDO la palabra (Lingua Libre, pronunciaciones) y la música
                 if re.search(r"^File:LL-|pronunc|\((ita|eng|spa|fra|deu|por|[a-z]{3})\)|spoken|speech|voice|word|"
-                             r"song|music|remix|loop", titulo, re.I):
+                             r"song|music|remix|loop|feat\.|\brock\b|dnb|edm|\bmix\b|track|album|beat ?tape|instrumental|–", titulo, re.I):
                     continue
-                if (ii.get("size") or 0) > 6_000_000:
+                if (ii.get("size") or 0) > 1_500_000:  # un efecto es corto; un archivo grande suele ser una canción
                     continue
                 vistos.add(titulo)
                 autor = " ".join(re.sub(r"<[^>]+>", " ", meta.get("Artist", {}).get("value", "")).split()) or "autor desconocido"
