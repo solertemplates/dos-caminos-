@@ -1,0 +1,13 @@
+TITULO: Se cuidó para llevarla al altar
+FRASE: No se cuidó por él… se cuidó para estar en su *boda*.
+FONDO: negro
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: NO LLEGÓ A SU *BODA* | roto
+A: ÉL SE CUIDA CADA DÍA POR SU HIJA | AÑOS {1-20} | gimnasio>parque>abrazo | hombre+nina | entrenar+esperar>jugar+jugar>acercarse+acercarse | se abrazan
+B: ÉL NO SE CUIDA: DE ALGO HAY QUE MORIR | AÑOS {1-20} | gimnasio>parque>abrazo | hombre+nina | sentarse+esperar>ausente+jugar>ausente+esperar | se alejan
+A-MOMENTOS: él piensa > la niña espera con ilusión > se ríen > la niña celebra > el contador salta > él le da un corazón > estoy contigo > un abrazo largo
+B-MOMENTOS: él piensa > la niña espera con ilusión > él se cansa > anochece > el contador salta > la niña llora > la niña se pone triste > se apaga
+VOZ_TEXTO: El médico le dijo: "Si sigues así, no la verás crecer". Uno empezó a caminar cada mañana, dejó el tabaco y se cuidó por ella. El otro dijo: "De algo hay que morir". Veinte años después, ella se casó. Uno la llevó del brazo hasta el altar. La otra caminó sola. No se cuidó por él… se cuidó para estar en su boda.
+---

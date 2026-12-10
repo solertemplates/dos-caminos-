@@ -1,0 +1,13 @@
+TITULO: Llegó a la cima solo
+FRASE: Llegar a la cima no sirve de nada… si llegas *solo*.
+FONDO: verde
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: LLEGÓ *SOLO* | roto
+A: SUBEN JUNTOS Y ÉL LA ESPERA | METROS {0-100} | camino>montana | hombre+mujer | caminar+caminar>escalar+escalar | llega
+B: ÉL LA DEJA ATRÁS PARA LLEGAR ANTES | METROS {0-100} | camino>montana | hombre+mujer | caminar+caminar>escalar+sentarse | se alejan
+A-MOMENTOS: se ríen > ella se cansa > estoy contigo > la sujeta > viento > sale el sol > celebra > un abrazo largo
+B-MOMENTOS: se ríen > ella se cansa > él se aleja > ella se pone triste > viento > él celebra > él mira > se apaga
+VOZ_TEXTO: Él soñaba con llegar a la cima. Uno subía despacio, de la mano de ella, y cuando ella se cansaba, la esperaba. El otro le dijo: "Tú me frenas", y siguió solo. Llegó primero. Miró a su alrededor buscando con quién celebrarlo… y no había nadie. Llegar a la cima no sirve de nada… si llegas solo.
+---

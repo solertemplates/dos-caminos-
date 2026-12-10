@@ -1,0 +1,13 @@
+TITULO: Ella oraba sola cada domingo
+FRASE: La familia que ora unida… *permanece* unida.
+FONDO: marron
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: ELLA ORABA *SOLA* | roto
+A: CADA DOMINGO ORAN JUNTOS | DOMINGOS JUNTOS {1-9} | casa>arbol>sofa | hombre+mujer | descansar+descansar>orar-domingo+orar-domingo>abrazar+abrazar | se abrazan
+B: ÉL SE QUEDA DURMIENDO Y ELLA ORA SOLA | DOMINGOS JUNTOS {9-0} | casa>arbol>sofa | hombre+mujer | descansar+descansar>dormir+orar-domingo>hablar+esperar | se alejan
+A-MOMENTOS: ella espera con ilusión > sale el sol > pájaros > estoy contigo > se ríen > trueno > se abrazan > un abrazo largo
+B-MOMENTOS: ella espera con ilusión > sale el sol > ella piensa > ella se pone triste > trueno > anochece > ella llora > se apaga
+VOZ_TEXTO: Cada domingo ella se arreglaba y le decía: "¿Vienes conmigo?". Uno se levantaba, aunque estuviera cansado, y oraban juntos. El otro se daba la vuelta en la cama: "Ve tú, yo creo a mi manera". Llegaron los años difíciles. Una pareja tenía de dónde agarrarse. La otra se rompió en silencio. La familia que ora unida… permanece unida.
+---

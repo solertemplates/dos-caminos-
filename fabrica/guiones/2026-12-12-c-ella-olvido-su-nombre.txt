@@ -1,0 +1,13 @@
+TITULO: Ella olvidó su nombre
+FRASE: Ella olvidó su nombre… pero él nunca olvidó el *de ella*.
+FONDO: marron
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: ELLA LO *OLVIDÓ* | entero
+A: ÉL LA LLEVA CADA TARDE AL PARQUE | TARDES JUNTOS {1-9} | parque>sofa>parque | hombre+mujer | caminar+caminar>hablar+esperar>caminar+caminar | se abrazan
+B: ÉL DICE QUE YA NO LO RECONOCE Y DEJA DE IR | TARDES JUNTOS {9-0} | parque>sofa>sofa | hombre+mujer | caminar+caminar>hablar+esperar>ausente+esperar | se alejan
+A-MOMENTOS: se ríen > ella piensa > ella se sorprende > estoy contigo > él le da un corazón > sale el sol > se ríen > un abrazo largo
+B-MOMENTOS: se ríen > ella piensa > ella se sorprende > él se aleja > anochece > el contador salta > ella se pone triste > se apaga
+VOZ_TEXTO: Un día ella empezó a olvidar. Las llaves, las fechas, los nombres. Uno la llevaba cada tarde al parque, de la mano, y le contaba su historia otra vez. El otro dijo: "Ya no me reconoce, ¿para qué voy?". Y dejó de ir. Ella olvidó su nombre… pero él nunca olvidó el de ella.
+---

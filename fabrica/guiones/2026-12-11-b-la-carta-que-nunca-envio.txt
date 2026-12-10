@@ -1,0 +1,13 @@
+TITULO: La carta que nunca envió
+FRASE: El perdón que no se envía… no le *llega* a nadie.
+FONDO: vino
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: NUNCA LA *ENVIÓ* | roto
+A: ELLA ENVÍA LA CARTA Y SU PAPÁ VUELVE | AÑOS SIN HABLARSE {9-0} | carta>telefono>abrazo | mujer+hombre | escribir+esperar>llamar+llamar>acercarse+acercarse | se abrazan
+B: ELLA GUARDA LA CARTA PARA MAÑANA | AÑOS SIN HABLARSE {1-9} | carta>carta>telefono | mujer+hombre | escribir+esperar>olvidar+esperar>llamar+ausente | se alejan
+A-MOMENTOS: ella piensa > ella llora > se sorprende > se ríen > él le da un corazón > el contador salta > estoy contigo > un abrazo largo
+B-MOMENTOS: ella piensa > ella llora > ella se aleja > anochece > el contador salta > trueno > ella se pone triste > se apaga
+VOZ_TEXTO: Ella le escribió una carta a su padre: "Papá, te perdono. Te extraño". Una hija la envió. Él la leyó llorando y esa misma semana tocó a su puerta. La otra la guardó en un cajón: "Mañana la mando". Un día sonó el teléfono. Ya era tarde. La carta sigue en el cajón. El perdón que no se envía… no le llega a nadie.
+---

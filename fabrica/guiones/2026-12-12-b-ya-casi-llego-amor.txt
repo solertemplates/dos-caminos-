@@ -1,0 +1,13 @@
+TITULO: Ya casi llego, amor
+FRASE: Ningún mensaje vale más… que *llegar* a casa.
+FONDO: azul
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: NUNCA *LLEGÓ* | roto
+A: ÉL MIRA LA CARRETERA Y LLEGA A CENAR | KILÓMETROS {20-0} | coche>mesa | hombre+mujer | conducir+esperar>hablar+hablar | se abrazan
+B: ÉL ESCRIBE MIENTRAS CONDUCE | KILÓMETROS {20-0} | coche>mesa | hombre+mujer | celular+esperar>ausente+esperar | se alejan
+A-MOMENTOS: ella espera con ilusión > anochece > él piensa > se sorprende > se ríen > él le da un corazón > el contador salta > un abrazo largo
+B-MOMENTOS: ella espera con ilusión > anochece > él mira el móvil > trueno > ella tiene ansiedad > el contador salta > ella llora > se apaga
+VOZ_TEXTO: "Ya casi llego, amor". Lo escribió mientras conducía. Ella había preparado la cena y lo esperaba en la mesa. Uno dejó el móvil y miró la carretera. Llegó tarde, pero llegó. El otro quiso contestar un mensaje más… La cena se enfrió. Él nunca llegó. Ningún mensaje vale más… que llegar a casa.
+---
