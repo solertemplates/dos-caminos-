@@ -238,9 +238,11 @@ def linea_voz(tramos):
 
 # ---------------------------------------------------------------- vídeo
 def mezclar(carpeta, salida_mp4):
-    fil = ("[1:a]volume=0.32[m];[2:a]aresample=48000,pan=stereo|c0=c0|c1=c0,asplit=2[v][sc];"
-           "[m][sc]sidechaincompress=threshold=0.015:ratio=6:attack=20:release=450:makeup=1[md];"
-           f"[md][v]amix=inputs=2:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,"
+    # música de la app a un nivel fijo suave (−26 LUFS); voz delante (−15 LUFS); la música baja ~6 dB cuando habla la voz
+    fil = ("[1:a]loudnorm=I=-26:TP=-8:LRA=15,aresample=48000[m];"
+           "[2:a]loudnorm=I=-15:TP=-2:LRA=11,aresample=48000,pan=stereo|c0=c0|c1=c0,asplit=2[v][sc];"
+           "[m][sc]sidechaincompress=threshold=0.03:ratio=3:attack=30:release=500[md];"
+           f"[md][v]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.89:level=false,"
            f"apad,atrim=0:{D}[a]")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(carpeta / "video_app.mp4"),
                     "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", str(carpeta / "audio_app.s16"),
