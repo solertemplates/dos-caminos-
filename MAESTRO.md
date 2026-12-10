@@ -3,7 +3,7 @@
 > **Leer completo antes de tocar nada.** Este documento manda sobre cualquier otra decisión.
 > Cada vez que cambie algo importante de la app, se actualiza aquí en el mismo cambio.
 
-Última actualización: 26 nov 2026 (v47: en «juntos» con el lago, el perfeccionista y el rápido; v46: MODO juntos como una Y y escena lago; v45: MODO juntos; v44: una sola historia y luego se divide —INICIO / SEPARAR—; VOZ sincronizada con subtítulos; v43: FRASE FINAL en la fórmula; vista desde arriba solo con objetos; v42: personajes por escena, hasta 3 en cualquier escena y «abrazar-hijo»; v41: ángulos más claros —quien camina se gira al pararse, todas las escenas desde arriba—; v39: FÓRMULA DOS CAMINOS al principio; v38: ángulos de cámara —lateral, de frente, desde arriba y contrapicado—; v37: videos a 30 fps constantes en iPhone para CapCut, TikTok y Facebook; v36: pasos reales con objetos, portada-miniatura, escenas según la duración, planos).
+Última actualización: 10 dic 2026 (v48: línea VOZ_TEXTO y fábrica diaria de Shorts —`fabrica/`—; v47: en «juntos» con el lago, el perfeccionista y el rápido; v46: MODO juntos como una Y y escena lago; v45: MODO juntos; v44: una sola historia y luego se divide —INICIO / SEPARAR—; VOZ sincronizada con subtítulos; v43: FRASE FINAL en la fórmula; vista desde arriba solo con objetos; v42: personajes por escena, hasta 3 en cualquier escena y «abrazar-hijo»; v41: ángulos más claros —quien camina se gira al pararse, todas las escenas desde arriba—; v39: FÓRMULA DOS CAMINOS al principio; v38: ángulos de cámara —lateral, de frente, desde arriba y contrapicado—; v37: videos a 30 fps constantes en iPhone para CapCut, TikTok y Facebook; v36: pasos reales con objetos, portada-miniatura, escenas según la duración, planos).
 
 ---
 
@@ -307,6 +307,7 @@ INICIO-MOMENTOS: sucesos de la parte común   (opcional)
 SEPARAR: segundo en que se divide   (opcional; por defecto el 40 %)
 VOZ: 0-4 texto > 4-9 texto > …   (opcional: voz por tramos; escenas y gestos sincronizados)
 SUBTITULOS: si | no   (opcional; con VOZ, por defecto si)
+VOZ_TEXTO: lo que dice la voz, tercera persona, 27–28 s   (fábrica diaria; la app lo ignora)
 A: TÍTULO A | SUBTÍTULO CON CONTADOR | escena | personajes | acciones | final
 B: TÍTULO B | SUBTÍTULO CON CONTADOR | escena | personajes | acciones | final
 A-MOMENTOS: 8 sucesos separados por >   (la app acepta de 3 a 8; la regla de oro pide 8)
@@ -743,6 +744,7 @@ Ejemplos de cada final nuevo:
 | `js/mp4strip.js` | Quita la pista de audio de un MP4 (para «Descargar sin música») y lee sus pistas para el Diagnóstico (`inspectMp4`) |
 | `js/render.js` | Composición, estrellas, textos, línea de tiempo, zona segura |
 | `js/angulos.js` | Ángulos de cámara (línea ANGULO): lateral, de frente, desde arriba (vista aérea de cada escena) y contrapicado |
+| `fabrica/` | **Fábrica diaria de Shorts de muñequitos**: cada día a las 7:00 (España) el workflow «Fábrica diaria de Shorts» coge los siguientes 3 guiones sin usar de `fabrica/guiones/` (uno por `.txt`, con `VOZ_TEXTO:`), los dibuja con la app en Chromium sin pantalla (30 s, 1080x1920, 30 fps constantes, sin negros), pone voz Edge TTS (narrador es-MX-JorgeNeural, mujer entre comillas es-MX-DaliaNeural, velocidad natural, nunca acelerada) con la línea VOZ calculada sola (escenas, gestos y subtítulos sincronizados), música suave de la app debajo, y lo publica en Releases (`fabrica-AAAA-MM-DD`) con portada y textos para Facebook y YouTube. Los guiones hechos pasan a `fabrica/guiones/usados/`. Si no quedan, solo avisa. Ver `fabrica/LEEME.md` |
 | `documentales/` | **Documentales largos** (16:9, ~9 min), aparte de la app de Shorts: guion `.txt`, clips de Pixabay, voces Edge TTS, música de Kevin MacLeod y subtítulos. REGLAS FIJAS en `documentales/LEEME.md`: sin franjas negras, enganche cada 15–20 s, plano cada 2–4 s, final que paga y avance; de cada documental salen 3 Shorts verticales de 60 s con vídeo real (bloques `== SHORT n`, o `formato: short`). Voz natural (+5 % como mucho, pausas reales), música que acompaña y solo cambia en los giros, subtítulos en una línea fija abajo, gancho con zoom, golpe de música y efecto de sonido (Wikimedia Commons). Filtro de color propio (cálido y emotivo), ningún clip repetido y ninguno de los que usó done-not-perfect (`documentales/clips_prohibidos.txt`). Se hacen con el workflow «Documentales largos» y se publican en Releases. Ver `documentales/LEEME.md` |
 | `js/lago.js` | Escena «lago»: la orilla, el agua y la barca (arreglar, zarpar, remar, cruzar y celebrar) |
 | `js/voz.js` | Una sola historia y luego se divide (INICIO / SEPARAR) y VOZ sincronizada con subtítulos |

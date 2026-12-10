@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Fábrica Dos Caminos</title></head>
+<body style="margin:0;background:#222">
+<!-- Página SOLO para la fábrica diaria (navegador sin pantalla en GitHub Actions).
+     Dibuja el vídeo con el mismo código de la app (js/), igual que el botón «Crear» del iPhone.
+     No la carga la app ni el service worker: no cambia nada de la app. -->
+<canvas id="stage" width="1080" height="1920"></canvas>
+<script type="module">
+import { parseScripts } from '../js/parser.js';
+import { makeTimeline, layoutFor, makeStars, renderCover, renderFrame, BG_NAMES, fitScenes, loadCoverFonts, juntosTimeline, FPS, W, H } from '../js/render.js';
+import { prepareStory } from '../js/voz.js';
+import { renderAudio } from '../js/audio.js';
+import { postText, commentsFor } from '../js/publish.js';
+import { APP_VERSION } from '../js/version.js';
+
+// misma semilla que la app (app.js → scriptSeed): el mismo guion da el mismo vídeo
+function scriptSeed(script, opts) {
+  const { id, ...rest } = script;
+  const txt = JSON.stringify(rest) + '|' + opts.duration + '|' + opts.lang;
+  let h = 2166136261;
+  for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) % 100000;
+}
+
+// copia de buildJob (app.js) para un guion en español, sin tocar la app
+function buildJob(script, opts) {
+  const isTime = script.layout === 'time';
+  const defQ = isTime ? '¿Dónde quieres estar dentro de un año?' : '¿Cuál de los dos eres tú?';
+  const ownTitle = (script.hasTitle ?? !!script.title) ? script.title : '';
+  const frase = (script.phrase || '').trim();
+  const phrase = frase || ownTitle.trim();
+  const sideTexts = isTime ? script.stages.map((lbl) => ({ title: lbl, sub: script.sides[0].sub })) : script.sides.map((sd) => ({ title: sd.title, sub: sd.sub }));
+  const layoutKind = isTime ? 'time' : script.layout || 'ab';
+  const tl = makeTimeline(opts.duration);
+  const seed = scriptSeed(script, opts);
+  const bg = script.bg && script.bg !== 'aleatorio' && BG_NAMES.includes(script.bg) ? script.bg : BG_NAMES[seed % BG_NAMES.length];
+  const job = {
+    tl, seed, layoutKind, lang: 'es', bg, plano: script.plano || 'mixto', angulo: script.angulo || 'mixto', fontIdx: opts.fontIdx % 5,
+    coverSpec: script.cover || null, layout: layoutFor(layoutKind), stars: makeStars(seed),
+    sides: fitScenes(script.sides, opts.duration), emotion: script.emotion,
+    texts: { hook: script.hook || '', phrase, postPhrase: frase.replace(/\*/g, ''), question: script.question || defQ, signature: '', sides: sideTexts },
+    title: ownTitle.trim() || phrase.replace(/\*/g, ''),
+  };
+  if (script.modo === 'juntos') { job.modo = 'juntos'; job.layoutKind = 'full'; job.layout = layoutFor('full'); job.tl = juntosTimeline(job.tl, job.sides); return job; }
+  return prepareStory(job, { intro: script.intro, split: script.split, voz: script.voz, vozEn: null, subs: script.subs });
+}
+
+const b64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+
+// txt = un guion (con su línea VOZ ya con segundos) → trabajo listo, audio de la app (música + efectos), portada y textos
+let JOB = null, CTX = null;
+window.preparar = async (txt, D, fontIdx) => {
+  const r = parseScripts(txt);
+  if (r.errors.length) return { errores: r.errors };
+  if (!r.scripts.length) return { errores: ['no hay guion'] };
+  const sc = r.scripts[0];
+  const job = buildJob(sc, { duration: D, lang: 'es', fontIdx });
+  await loadCoverFonts();
+  const audio = await renderAudio({ job, D, musicData: null, sfxOn: true, sfxVol: 0.8, musicVol: 0.8 });
+  // audio de la app en PCM 16 bits estéreo
+  const L = audio.getChannelData(0), R = audio.numberOfChannels > 1 ? audio.getChannelData(1) : L;
+  const pcm = new Int16Array(L.length * 2);
+  for (let i = 0; i < L.length; i++) { pcm[2 * i] = Math.max(-1, Math.min(1, L[i])) * 32767; pcm[2 * i + 1] = Math.max(-1, Math.min(1, R[i])) * 32767; }
+  // portada = el fotograma 0 (como en la app)
+  const c = document.getElementById('stage'); c.width = W; c.height = H;
+  CTX = c.getContext('2d'); JOB = job;
+  renderCover(CTX, job, 1);
+  const cover = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const v = { title: job.title, phrase: job.texts.postPhrase, question: job.texts.question, theme: sc.theme, lang: 'es', star: false };
+  return {
+    version: APP_VERSION, fps: FPS, ancho: W, alto: H,
+    audio: b64(new Uint8Array(pcm.buffer)), sr: audio.sampleRate, portada: cover,
+    titulo: job.title, frase: v.phrase, pregunta: v.question, tema: sc.theme || '',
+    facebook: postText('facebook', v), youtube: postText('youtube', v),
+    comentarios: { facebook: commentsFor('facebook', v).slice(0, 3), youtube: commentsFor('youtube', v).slice(0, 3) },
+  };
+};
+// fotogramas i0 … i0+n-1, igual que el codificador de la app (encoder.js): el 0 es la portada, luego renderFrame(i / 30)
+window.fotogramas = async (i0, n, calidad = 0.95) => {
+  const out = [];
+  for (let i = i0; i < i0 + n; i++) {
+    if (i === 0) renderCover(CTX, JOB, 1); else renderFrame(CTX, JOB, i / FPS, 1);
+    out.push(CTX.canvas.toDataURL('image/jpeg', calidad).split(',')[1]);
+  }
+  return out;
+};
+window.listo = true;
+</script></body></html>

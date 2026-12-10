@@ -1,0 +1,13 @@
+TITULO: Nadie le enseñó a montar en bici
+FRASE: Un padre no enseña solo a montar en bici… enseña a no *caminar* solo.
+FONDO: azul
+DIVISION: lados
+PLANO: mixto
+ANGULO: mixto
+PORTADA: PAPÁ NUNCA *VINO* | roto
+A: SU PAPÁ CORRE A SU LADO Y LO LEVANTA | TARDES CON PAPÁ {1-9} | camino>parque>abrazo | hombre+nino | esperar+montar-bici>jugar+jugar>acercarse+acercarse | se abrazan
+B: SU PAPÁ SIEMPRE TIENE TRABAJO | TARDES CON PAPÁ {9-0} | camino>oficina>abrazo | hombre+nino | esperar+montar-bici>trabajar+esperar>alejarse+esperar | se alejan
+A-MOMENTOS: el niño espera con ilusión > tropieza > él lo sujeta > se ríen > el niño celebra > él le da un corazón > el contador salta > un abrazo largo
+B-MOMENTOS: el niño espera con ilusión > tropieza > el niño llora > el niño pide > anochece > el contador salta > el niño se pone triste > se apaga
+VOZ_TEXTO: De niño quería aprender a montar en bici. Un padre corría a su lado, lo sujetaba y, cuando se caía, lo levantaba riendo. El otro siempre decía: "El sábado, hijo, hoy tengo trabajo". El niño aprendió solo, a golpes. Años después, uno llama a su padre cada día. El otro no sabe qué decirle. Un padre no enseña solo a montar en bici… enseña a no caminar solo.
+---

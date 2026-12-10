@@ -2,8 +2,8 @@ name: Publicar en GitHub Pages
 on:
   push:
     branches: ["main", "claude/dos-caminos-video-app-vhgg8o"]
-    # los documentales largos van aparte (workflow «Documentales largos»): no vuelven a publicar la app
-    paths-ignore: ["documentales/**", ".github/workflows/documentales.yml"]
+    # los documentales largos y los guiones de la fábrica diaria van aparte: no vuelven a publicar la app
+    paths-ignore: ["documentales/**", ".github/workflows/documentales.yml", "fabrica/guiones/**", ".github/workflows/fabrica.yml"]
   workflow_dispatch:
 permissions:
   contents: read

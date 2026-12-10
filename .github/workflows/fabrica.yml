@@ -1,0 +1,181 @@
+name: Fábrica diaria de Shorts
+
+# Cada día a las 7:00 (hora de España) hace solos los Shorts de muñequitos de Dos Caminos:
+# coge los siguientes guiones sin usar de fabrica/guiones/ (hasta 3), los dibuja con la app (30 s, vertical,
+# 30 fps constantes), les pone voz (Edge TTS), música suave debajo y subtítulos, y los publica en Releases
+# con portada y textos para Facebook y YouTube. Después mueve esos guiones a fabrica/guiones/usados/.
+# También se lanza a mano: Actions → Fábrica diaria de Shorts → Run workflow.
+# NO toca la app ni los documentales.
+on:
+  schedule:
+    - cron: "0 5 * * *"  # 7:00 en Madrid con horario de verano (UTC+2)
+    - cron: "0 6 * * *"  # 7:00 en Madrid con horario de invierno (UTC+1)
+  workflow_dispatch:
+    inputs:
+      cuantos:
+        description: "Cuántos guiones hacer (máximo 3)"
+        required: false
+        default: "3"
+      guion:
+        description: "Solo este guion, p. ej. fabrica/guiones/2026-12-10_nadie_le_enseno_bici.txt (vacío = los siguientes)"
+        required: false
+        default: ""
+      marcar:
+        description: "Mover los guiones hechos a usados/"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write  # publicar en Releases y marcar los guiones usados
+
+concurrency:
+  group: fabrica
+  cancel-in-progress: false
+
+jobs:
+  fabrica:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CUANTOS: ${{ inputs.cuantos || '3' }}
+      GUION: ${{ inputs.guion }}
+      MARCAR: ${{ github.event_name == 'schedule' || inputs.marcar }}
+    steps:
+      - name: ¿Son las 7 en España?
+        id: hora
+        env:
+          EVENTO: ${{ github.event_name }}
+          HORARIO: ${{ github.event.schedule }}
+        run: |
+          seguir=si
+          if [ "$EVENTO" = "schedule" ]; then
+            desfase=$(TZ=Europe/Madrid date +%z)   # +0200 en verano, +0100 en invierno
+            if [ "$desfase" = "+0200" ] && [ "$HORARIO" != "0 5 * * *" ]; then seguir=no; fi
+            if [ "$desfase" = "+0100" ] && [ "$HORARIO" != "0 6 * * *" ]; then seguir=no; fi
+          fi
+          echo "Hora en Madrid: $(TZ=Europe/Madrid date '+%d/%m/%Y %H:%M') · seguir=$seguir"
+          echo "seguir=$seguir" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.hora.outputs.seguir == 'si'
+
+      - name: ¿Quedan guiones?
+        id: quedan
+        if: steps.hora.outputs.seguir == 'si'
+        run: |
+          n=$(ls fabrica/guiones/*.txt 2>/dev/null | wc -l)
+          if [ -n "$GUION" ]; then n=1; fi
+          echo "Guiones sin usar: $n"
+          if [ "$n" = "0" ]; then
+            echo "::warning::No quedan guiones sin usar en fabrica/guiones/. Hoy no se hace ningún vídeo: sube guiones nuevos."
+            echo "## ⚠️ No quedan guiones sin usar" >> "$GITHUB_STEP_SUMMARY"
+            echo "Sube guiones nuevos a fabrica/guiones/ (con su línea VOZ_TEXTO)." >> "$GITHUB_STEP_SUMMARY"
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.quedan.outputs.hay == 'si'
+        with:
+          python-version: "3.13"
+
+      - uses: actions/setup-node@v4
+        if: steps.quedan.outputs.hay == 'si'
+        with:
+          node-version: "22"
+
+      - name: Instalar ffmpeg, voz y navegador
+        if: steps.quedan.outputs.hay == 'si'
+        run: |
+          sudo grep -rlE 'packages\.microsoft\.com' /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f
+          sudo apt-get update -qq || echo "::warning::apt-get update falló en algún repositorio; se sigue con lo que hay."
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q edge-tts==7.3.1 numpy
+          cd fabrica
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Hacer los vídeos y comprobarlos
+        if: steps.quedan.outputs.hay == 'si'
+        run: |
+          extra=()
+          [ -n "$GUION" ] && extra=(--guion "$GUION")
+          python3 fabrica/fabrica.py --salida salida --cuantos "$CUANTOS" "${extra[@]}"
+
+      - name: Publicar en Releases
+        id: publicar
+        if: steps.quedan.outputs.hay == 'si'
+        run: |
+          cd salida
+          etiqueta="fabrica-$(TZ=Europe/Madrid date +%F)"
+          python3 - "$etiqueta" <<'EOF'
+          import json, os, sys
+          et = sys.argv[1]
+          r = json.load(open("resumen.json", encoding="utf-8"))
+          rep = os.environ["GITHUB_REPOSITORY"]
+          base = f"https://github.com/{rep}/releases/download/{et}"
+          with open("notas.md", "w", encoding="utf-8") as f:
+              f.write(f"Shorts de muñequitos de Dos Caminos del {et[8:]} (hechos solos por la fábrica).\n\n")
+              for h in r["hechos"]:
+                  f.write(f"### {h['titulo']}\n- Vídeo: {base}/{h['nombre']}.mp4\n- Portada: {base}/{h['nombre']}_portada.jpg\n"
+                          f"- Textos para Facebook y YouTube: {base}/{h['nombre']}_textos.txt\n"
+                          f"- Comprobación: {h['comprobacion']['duracion']} s, {h['comprobacion']['fotogramas']} fotogramas a "
+                          f"{h['comprobacion']['fps']} fps, voz hasta {h['voz_fin']} s, app {h['app']}\n\n")
+              for m in r["fallidos"]:
+                  f.write(f"### ⚠️ {m['guion']}\n{m['error']}\n\n")
+          with open("archivos.txt", "w") as f:
+              for h in r["hechos"]:
+                  for x in (f"{h['nombre']}.mp4", f"{h['nombre']}_portada.jpg", f"{h['nombre']}_textos.txt"):
+                      f.write(x + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as s:
+              s.write(open("notas.md", encoding="utf-8").read())
+          EOF
+          [ -s archivos.txt ] || { echo "Ningún vídeo salió bien: no se publica nada."; exit 1; }
+          mapfile -t archivos < archivos.txt
+          if gh release view "$etiqueta" >/dev/null 2>&1; then
+            gh release upload "$etiqueta" "${archivos[@]}" --clobber
+            gh release view "$etiqueta" --json body -q .body > antes.md
+            { cat antes.md; echo; cat notas.md; } > todas.md
+            gh release edit "$etiqueta" --notes-file todas.md
+          else
+            gh release create "$etiqueta" "${archivos[@]}" --target "$GITHUB_SHA" --title "Shorts del $(TZ=Europe/Madrid date +%d/%m/%Y)" --notes-file notas.md
+          fi
+
+      - name: Marcar los guiones como usados
+        if: steps.quedan.outputs.hay == 'si' && env.MARCAR == 'true'
+        run: |
+          mkdir -p fabrica/guiones/usados
+          python3 - <<'EOF' > movidos.txt
+          import json
+          for h in json.load(open("salida/resumen.json", encoding="utf-8"))["hechos"]:
+              g = h["guion"]
+              if g.startswith("fabrica/guiones/") and g.count("/") == 2:
+                  print(g)
+          EOF
+          [ -s movidos.txt ] || { echo "Ningún guion que marcar."; exit 0; }
+          while read -r g; do git mv "$g" fabrica/guiones/usados/; done < movidos.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Fábrica: guiones usados el $(TZ=Europe/Madrid date +%d/%m/%Y)"
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break
+            sleep $((i * 5))
+          done || echo "::warning::No se pudieron marcar los guiones como usados."
+
+      - name: Subir también como artefacto
+        if: always() && steps.quedan.outputs.hay == 'si'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fabrica
+          path: |
+            salida/*.mp4
+            salida/*.jpg
+            salida/*.txt
+            salida/resumen.json
+            salida/trabajo_*/guion_con_voz.txt
+            salida/trabajo_*/voz.wav
+          if-no-files-found: ignore
+          retention-days: 14
